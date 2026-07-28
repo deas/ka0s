@@ -1,7 +1,12 @@
 apiVersion: argoproj.io/v1alpha1
 kind: CronWorkflow
 metadata:
-  generateName: argowf-chaos-sock-shop-resiliency-cron-wf-
+  # See experiment.yaml - hub-served manifests carry a fixed `name` in 3.x.
+  # NOTE: this cron variant has drifted from experiment.yaml - it still uses
+  # litmus-app-deployer for install-application and lacks the appFlavour /
+  # httpsProxy / socketPath parameters. Porting it to 3.x here does not close
+  # that gap.
+  name: argowf-chaos-sock-shop-resiliency-cron-wf
   namespace: litmus
   labels:
     subject: "{{workflow.parameters.appNamespace}}_sock-shop"
@@ -21,13 +26,17 @@ spec:
           value: "litmus"
         - name: appNamespace
           value: "sock-shop"
+        # Keep in step with experiment.yaml and the ChaosCenter version in
+        # apps/common/litmus/release.yaml.
+        - name: litmusVersion
+          value: "3.30.0"
     templates:
     - name: argowf-chaos
       steps:
         - - name: install-application
             template: install-application
-        - - name: install-chaos-experiments
-            template: install-chaos-experiments
+        - - name: install-chaos-faults
+            template: install-chaos-faults
           - name: load-test
             template: load-test  
         - - name: pod-cpu-hog
@@ -40,8 +49,8 @@ spec:
             template: pod-memory-hog
         - - name: disk-fill
             template: disk-fill  
-        - - name: revert-chaos
-            template: revert-chaos
+        - - name: cleanup-chaos-resources
+            template: cleanup-chaos-resources
         #  - name: delete-application
         #    template: delete-application
           - name: delete-loadtest
@@ -52,12 +61,13 @@ spec:
         image: litmuschaos/litmus-app-deployer:latest
         args: ["-namespace=sock-shop","-typeName=resilient","-operation=apply","-timeout=400", "-app=sock-shop","-scope=cluster"] #for weak provide type flagName as resilient(-typeName=weak)
 
-    - name: install-chaos-experiments
+    # 2.x charts/generic -> 3.x faults/kubernetes; see experiment.yaml.
+    - name: install-chaos-faults
       container:
         image: litmuschaos/k8s:latest
         command: [sh, -c]
         args:
-          - "kubectl apply -f https://hub.litmuschaos.io/api/chaos/2.14.0?file=charts/generic/experiments.yaml -n
+          - "kubectl apply -f 'https://hub.litmuschaos.io/api/chaos/{{workflow.parameters.litmusVersion}}?file=faults/kubernetes/experiments.yaml' -n
             {{workflow.parameters.adminModeNamespace}} ; sleep 30"
 
     - name: pod-cpu-hog
@@ -434,7 +444,8 @@ spec:
         image: litmuschaos/litmus-app-deployer:latest
         args: ["-namespace=loadtest","-operation=delete", "-app=loadtest"]    
     
-    - name: revert-chaos
+    # 3.x calls this step cleanup-chaos-resources.
+    - name: cleanup-chaos-resources
       container:
         image: litmuschaos/k8s:latest
         command: [sh, -c]

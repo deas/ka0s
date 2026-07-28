@@ -47,9 +47,8 @@ spec:
     # There is no `SELF_AGENT` any more - the execution plane is a separate
     # "Chaos Infrastructure" that gets connected to a ChaosCenter environment
     # after the portal is up, and it is what brings the ChaosEngine/ChaosExperiment/
-    # ChaosResult CRDs with it. Wiring that up (and porting the ChaosHub in
-    # `workflows/` to the 3.x `faults/` + `experiments/` layout) is deliberately
-    # left to a follow-up.
+    # ChaosResult CRDs with it. The ChaosHub is ported (see `experiments/` and
+    # `faults/`); see the README for connecting an infrastructure.
     #
     # Useful `portal.server.graphqlServer.genericEnv` keys, renamed since 2.x:
     #   AGENT_DEPLOYMENTS -> INFRA_DEPLOYMENTS

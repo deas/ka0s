@@ -101,7 +101,7 @@ The following ports are used:
 - `9411` : Zipkin (Mesh/Tracing)
 - `20001` : Kiali (Mesh/Istio)
 
-Acting as a ChaosHub, this repo serves the `sock-shop` [scenario/workflow](./workflows/sock-shop/workflow.yaml)
+Acting as a ChaosHub, this repo serves the `sock-shop` [scenario/experiment](./experiments/sock-shop/experiment.yaml). The hub follows the Litmus 3.x layout: predefined scenarios live in [`experiments/`](./experiments), chaos faults in [`faults/`](./faults).
 
 ### Autentication
 Grafana : `admin` / `prom-operator`.
@@ -119,9 +119,10 @@ Litmus : `admin` / `litmus`.
 - Fix annoying terraform plan ` yaml_incluster`
 - Add knative-serving/eventing/dns (using `nip.io`?)
 - Add mongodb/prometheus convenience (e.g. auth) targets to `Makefile`
-- ~~Test drive 3.0-beta~~ (now on 3.30.0 - but the ChaosHub in `workflows/`/`charts/` is still 2.x layout, see below)
-- Port the ChaosHub content to the 3.x `faults/` + `experiments/` layout
-- Re-connect a Chaos Infrastructure: 3.x dropped the 2.x self-agent, so nothing executes experiments yet
+- ~~Test drive 3.0-beta~~ (now on 3.30.0)
+- ~~Port the ChaosHub content to the 3.x `faults/` + `experiments/` layout~~
+- Add ka0s-specific faults under `faults/ka0s/` (empty placeholder category for now)
+- `experiments/sock-shop/experiment_cron.yaml` has drifted from `experiment.yaml` - it still uses `litmus-app-deployer` and lacks the `appFlavour`/`httpsProxy`/`socketPath` parameters
 - Bump Knative (operator still 1.8.6) and re-enable it - currently disabled
 - Replace the archived `eventrouter` - currently disabled
 - `disk-fill` does not yet play with containerd?

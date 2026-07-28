@@ -1,0 +1,12 @@
+---
+# 3.x renamed the `experiments:` key here to `faults:`, and each entry gained a
+# `CSV`/`desc` pair pointing at the fault's own chartserviceversion.yaml:
+#
+#   faults:
+#     - name: my-fault
+#       CSV: my-fault.chartserviceversion.yaml
+#       desc: "my-fault"
+#
+# Empty on purpose - see ka0s.chartserviceversion.yaml.
+packageName: ka0s
+faults: []

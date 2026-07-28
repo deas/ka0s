@@ -1,0 +1,45 @@
+---
+# Placeholder fault category, ported from the 2.x `charts/dummy`.
+#
+# ka0s does not author its own chaos faults - the sock-shop experiment drives
+# faults from the upstream `kubernetes` category (see experiments/sock-shop).
+# The directory exists because ChaosCenter enumerates faults/ to count faults
+# per hub (chaoshub/handler.GetChartsData): it reads
+# faults/<category>/<category>.chartserviceversion.yaml and sums spec.faults.
+# An absent faults/ is tolerated (count falls back to 0), an empty one is fine.
+#
+# To add a real fault, create faults/ka0s/<fault>/ containing
+# <fault>.chartserviceversion.yaml, fault.yaml (the ChaosExperiment) and
+# engine.yaml (a sample ChaosEngine), then list it here and in ka0s.package.yaml.
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChartServiceVersion
+metadata:
+  createdAt: 2021-04-29T10:28:08Z
+  name: ka0s
+  version: 0.1.0
+  annotations:
+    categories: ka0s
+    chartDescription: ka0s specific chaos faults
+    executionPlane: "kubernetes"
+spec:
+  displayName: ka0s Chaos
+  categoryDescription: >
+    Chaos faults specific to this repository. Empty for now - the sock-shop
+    experiment uses the upstream `kubernetes` faults.
+  faults: []
+  keywords:
+    - Kubernetes
+    - ka0s
+  maintainers: []
+  provider:
+    name: ka0s
+  links:
+    - name: Kubernetes Website
+      url: https://kubernetes.io
+    - name: Source Code
+      url: https://github.com/deas/ka0s
+    - name: Documentation
+      url: https://docs.litmuschaos.io/docs/chaoshub/
+  icon:
+    - url:
+      mediatype: ""

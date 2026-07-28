@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `ka0s` is a Chaos Engineering environment built around [LitmusChaos](https://litmuschaos.io/), deployed
 GitOps-style with Flux onto a `kind` cluster bootstrapped by Terraform. There is almost no application
 code here — the repo is mostly Kubernetes manifests (Kustomize + Flux `HelmRelease`), Terraform, and a
-handful of shell scripts. The repo also **acts as a LitmusChaos ChaosHub** (see `workflows/`, `charts/`).
+handful of shell scripts. The repo also **acts as a LitmusChaos ChaosHub** (see `experiments/`, `faults/`).
 
 Derived from [flux-conductr](https://github.com/deas/flux-conductr); layout follows the upstream
 `flux2-kustomize-helm-example` conventions.
@@ -116,7 +116,7 @@ ConfigMap mount into the flux controllers), `production` (mostly a stub).
 ### The sock-shop scenario is deployed by the chaos workflow, not by Flux
 
 `apps/common/kustomization.yaml` deliberately does **not** include sock-shop. Instead
-`workflows/sock-shop/workflow.yaml` (an Argo `Workflow` run by Litmus) `kubectl apply`s
+`experiments/sock-shop/experiment.yaml` (an Argo `Workflow` run by Litmus) `kubectl apply`s
 `app-manifest/{weak,resilient}-sock-shop.yaml` as its first step and deletes it at the end. Those files in
 `app-manifest/` are **pre-rendered output of the `apps/common/*-sock-shop` overlays**, committed because
 the litmus runner image has no `kustomize`/`git`. If you change the sock-shop overlays, regenerate them:
@@ -128,6 +128,35 @@ kustomize build apps/common/resilient-sock-shop > app-manifest/resilient-sock-sh
 
 (The committed files were rendered with an older kustomize, so a regen produces the same resource set in a
 different order — expect a large but semantically empty diff.)
+
+### ChaosHub layout (Litmus 3.x)
+
+The repo root doubles as a ChaosHub. ChaosCenter clones it and reads exactly two trees; nothing else in
+the repo is visible to it, and there is no manifest declaring the hub — the directory names *are* the
+contract (`chaoscenter/graphql/server/pkg/chaoshub/`):
+
+```
+experiments/<name>/<name>.chartserviceversion.yaml   # required; missing => silently not listed
+experiments/<name>/experiment.yaml                   # the Argo Workflow
+experiments/<name>/experiment_cron.yaml              # optional CronWorkflow variant
+experiments/icons/                                   # skipped by name when enumerating
+faults/<category>/<category>.chartserviceversion.yaml  # spec.faults[] is summed for the fault count
+faults/<category>/<category>.package.yaml
+faults/<category>/<fault>/{<fault>.chartserviceversion.yaml,fault.yaml,engine.yaml}
+```
+
+The 2.x → 3.x rename was structural, not cosmetic: `charts/` → `faults/`, `workflows/` → `experiments/`,
+the `generic` fault category → `kubernetes`, `spec.experiments` → `spec.faults` in a ChartServiceVersion,
+and hub-served manifests use a fixed `metadata.name` instead of `generateName`. A hub that keeps the old
+names does not error — it just reports zero faults and zero experiments.
+
+`faults/ka0s/` is deliberately empty: the sock-shop experiment drives upstream `kubernetes` faults, which
+`install-chaos-faults` pulls from `hub.litmuschaos.io/api/chaos/<version>?file=faults/kubernetes/experiments.yaml`.
+Note that endpoint answers **200 with a plain-text error body** for a path that does not exist rather than
+404ing, so a wrong version or path shows up as a `kubectl apply` parse error, not an HTTP failure.
+
+`assets/litmus/` holds standalone `ChaosEngine`s and old UI-exported workflows. They are dev scratch, not
+hub content — ChaosCenter never reads that directory.
 
 The `appFlavour` workflow parameter (`weak` | `resilient` | `""`) picks which one; `""` uses a
 pre-existing app. Experiments default to the containerd socket (`/var/run/containerd/containerd.sock`).
@@ -214,9 +243,7 @@ Raw `curl` equivalents live in `scratch.md`.
   `kustomization.yaml`. Only the `local` cluster is real.
 - `apps/production/podinfo-values.yaml` is a patch fragment, not a complete `HelmRelease`; it fails
   standalone kubeconform but is never built (its `patches:` entry is commented out).
-- The ChaosHub content in `workflows/` and `charts/` is still in the **Litmus 2.x** layout
-  (`<category>/` + Argo `Workflow`). Litmus 3.x expects `faults/` + `experiments/`, so the hub is
-  currently out of sync with the deployed 3.30.0 ChaosCenter — a known, deferred follow-up.
+- `faults/ka0s/` is an empty placeholder category — this repo serves a scenario, not its own faults.
 - Experiments needing `/var/run/docker.sock` do not work on containerd (`disk-fill` is commented out of the
   sock-shop workflow for this reason).
 - Open TODOs are tracked as `TODO` comments in-tree and in the README's TODO/Known Issues sections.

@@ -1,7 +1,10 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Workflow
 metadata:
-  generateName: argowf-chaos-sock-shop-resiliency-
+  # 3.x: a hub-served experiment carries a fixed `name`, not `generateName` -
+  # ChaosCenter rewrites metadata.name when it launches a run, and the 2.x
+  # generateName trips that up.
+  name: argowf-chaos-sock-shop-resiliency
   namespace: litmus
   labels:
     subject: "{{workflow.parameters.appNamespace}}_sock-shop"
@@ -26,6 +29,11 @@ spec:
         # value: /var/run/k3s/containerd/containerd.sock
       - name: appBranch
         value: wip
+      # Version of the upstream ChaosHub the fault (ChaosExperiment) manifests
+      # are pulled from - see the install-chaos-faults template. Keep this in
+      # step with the ChaosCenter version in apps/common/litmus/release.yaml.
+      - name: litmusVersion
+        value: "3.30.0"
       - name: httpsProxy
         value: ""
         #valueFrom:
@@ -39,8 +47,8 @@ spec:
             template: install-application
             # Blows up. Issue with litmus?
             # when: "{{workflow.parameters.appFlavour}} != ''"
-        - - name: install-chaos-experiments
-            template: install-chaos-experiments
+        - - name: install-chaos-faults
+            template: install-chaos-faults
           - name: load-test
             template: load-test
         - - name: pod-cpu-hog
@@ -54,8 +62,8 @@ spec:
         # TODO: CONTAINER_PATH (/var/lib/docker/containers) not honoured by generic/disk-fill/environment/environment.go, implemenation for containerd not clear
         #- - name: disk-fill
         #    template: disk-fill   
-        - - name: revert-chaos
-            template: revert-chaos
+        - - name: cleanup-chaos-resources
+            template: cleanup-chaos-resources
             when: "{{workflow.parameters.revertChaos}}"
           - name: delete-application
             template: delete-application
@@ -117,7 +125,15 @@ spec:
       #  image: litmuschaos/litmus-app-deployer:latest
       #  args: ["-namespace={{workflow.parameters.appNamespace}}","-typeName=resilient","-operation=apply","-timeout=400", "-app=sock-shop","-scope=cluster"] #for weak provide type flagName as resilient(-typeName=weak)
 
-    - name: install-chaos-experiments
+    # Was `install-chaos-experiments`, pulling charts/generic/experiments.yaml.
+    # Both halves of that URL are dead in 3.x: the category was renamed
+    # generic -> kubernetes and the tree was restructured charts/ -> faults/.
+    # The old URL still answers 200 with a 215-byte "no such file or directory"
+    # body, which kubectl then rejects - so the step failed silently-ish rather
+    # than 404ing. Upstream 3.x inlines the ChaosExperiment CRs as Argo
+    # artifacts instead; we keep the curl so the proxy handling below stays in
+    # one place, but pin the version rather than tracking a moving `master`.
+    - name: install-chaos-faults
       container:
         image: litmuschaos/k8s:latest
         command: [sh, -c]
@@ -130,7 +146,7 @@ spec:
             if [ -n "{{workflow.parameters.httpsProxy}}" ] ; then
               export HTTPS_PROXY={{workflow.parameters.httpsProxy}}
             fi
-            curl -sk https://hub.litmuschaos.io/api/chaos/2.14.0?file=charts/generic/experiments.yaml | kubectl apply -n {{workflow.parameters.adminModeNamespace}} -f -
+            curl -sk "https://hub.litmuschaos.io/api/chaos/{{workflow.parameters.litmusVersion}}?file=faults/kubernetes/experiments.yaml" | kubectl apply -n {{workflow.parameters.adminModeNamespace}} -f -
             sleep 30
     - name: pod-cpu-hog
       inputs:
@@ -585,7 +601,8 @@ spec:
         # image: litmuschaos/litmus-app-deployer:latest
         # args: ["-namespace=loadtest","-operation=delete", "-app=loadtest"]
     
-    - name: revert-chaos
+    # 3.x calls this step cleanup-chaos-resources.
+    - name: cleanup-chaos-resources
       container:
         image: litmuschaos/k8s:latest
         command: [sh, -c]
