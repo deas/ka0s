@@ -119,7 +119,11 @@ Litmus : `admin` / `litmus`.
 - Fix annoying terraform plan ` yaml_incluster`
 - Add knative-serving/eventing/dns (using `nip.io`?)
 - Add mongodb/prometheus convenience (e.g. auth) targets to `Makefile`
-- Test drive 3.0-beta
+- ~~Test drive 3.0-beta~~ (now on 3.30.0 - but the ChaosHub in `workflows/`/`charts/` is still 2.x layout, see below)
+- Port the ChaosHub content to the 3.x `faults/` + `experiments/` layout
+- Re-connect a Chaos Infrastructure: 3.x dropped the 2.x self-agent, so nothing executes experiments yet
+- Bump Knative (operator still 1.8.6) and re-enable it - currently disabled
+- Replace the archived `eventrouter` - currently disabled
 - `disk-fill` does not yet play with containerd?
 - Catchup `cron` scheduled sock-shop workflow
 - Introduce PrometheusRule Sock-Shop alerts
@@ -131,6 +135,9 @@ Litmus : `admin` / `litmus`.
 
 ## Known Issues
 - Some experiments from `litmus-go` appear to rely on `/var/run/docker.sock` which does not exist with containerd based environments ([see](https://docs.litmuschaos.io/docs/troubleshooting))
+- Knative is currently **disabled**. Flux 2.x runs `postBuild` envsubst in strict mode and the vendored `operator-1.8.6.yaml` contains a literal `$NAME`, which fails the whole `infra-controllers` Kustomization. The operator also predates the Kubernetes 1.33 floor that Flux 2.9 requires.
+- `eventrouter` is currently **disabled**: `gcr.io/heptio-images/eventrouter` now answers 403 and the project is archived.
+- Litmus 3.x is ChaosCenter (control plane) only. There is no `SELF_AGENT` any more, so no chaos executes until a Chaos Infrastructure is connected to an environment.
 - Knative deployment straight from github deployment not possible
 - knative challenging, should probably merge `kustomize.toolkit.fluxcd.io/substitute: disabled` via `kustomize`. Other things need tweaks to upstream yaml to play with GitOps "... configured" / Managed fields)
 - Istio Ingress appears to have an image pulling issue, so it takes a while to come up

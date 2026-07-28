@@ -1,3 +1,7 @@
+# TODO (3.x migration): chaos-exporter shipped with the 2.x self-agent. In 3.x it
+# is part of the separately connected Chaos Infrastructure, so until that is wired
+# up this selector matches nothing. Prometheus treats a ServiceMonitor without
+# targets as a no-op, so we keep it here ready for the follow-up.
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:

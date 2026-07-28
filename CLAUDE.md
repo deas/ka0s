@@ -1,0 +1,222 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+`ka0s` is a Chaos Engineering environment built around [LitmusChaos](https://litmuschaos.io/), deployed
+GitOps-style with Flux onto a `kind` cluster bootstrapped by Terraform. There is almost no application
+code here — the repo is mostly Kubernetes manifests (Kustomize + Flux `HelmRelease`), Terraform, and a
+handful of shell scripts. The repo also **acts as a LitmusChaos ChaosHub** (see `workflows/`, `charts/`).
+
+Derived from [flux-conductr](https://github.com/deas/flux-conductr); layout follows the upstream
+`flux2-kustomize-helm-example` conventions.
+
+## Toolchain
+
+`nix` + `direnv` provide the tools (`.envrc` → `flake.nix`, devenv-based): terraform, flux, helm,
+kustomize, kubectl, istioctl, gh, babashka, gnumake, grafana-loki, plus `kubeconform` and `yq-go` for
+`scripts/validate.sh`. Not required, but everything below assumes those binaries are on `PATH`.
+
+`validate.sh` wants **mikefarah `yq` (`yq-go`)**, not the python `yq` jq-wrapper — the syntax differs and
+the script fails confusingly on the wrong one. CI installs its own pinned yq/kustomize/kubeconform via
+`.github/actions/tools`, independently of the flake.
+
+### Version floors
+
+Flux 2.9.x requires **Kubernetes ≥ 1.33**, which is why `tf/variables.tf` pins a 1.33 kind node image.
+Dropping below that breaks the whole stack, not just Flux.
+
+## Commands
+
+```sh
+make                      # help — the default target lists everything
+make fmt                  # terraform fmt --check --recursive  (CI gate)
+make lint                 # tflint --recursive                 (CI gate)
+make validate             # ./scripts/validate.sh — kubeconform every manifest + kustomize overlay
+```
+
+`scripts/validate.sh` is the closest thing to a test suite: it downloads Flux CRD schemas, `yq`-parses
+every `*.yaml`, kubeconforms `clusters/**`, then `kustomize build`s **every** directory containing a
+`kustomization.yaml` and pipes it through kubeconform. To check a single overlay instead of all of them:
+
+```sh
+kustomize build infrastructure/local/controllers --load-restrictor=LoadRestrictionsNone
+```
+
+Cluster lifecycle (from `tf/`, which has its own Makefile):
+
+```sh
+cp tf/sample.tfvars tf/terraform.tfvars   # then edit
+make -C tf apply                          # terraform apply -auto-approve → kind + cilium + metallb + flux
+make -C tf open-app                       # open Litmus portal via its LoadBalancer IP
+make -C tf quick-destroy                  # docker stop/rm the kind node + rm tfstate
+```
+
+Alternative to Terraform, against an already-current kubecontext: `./scripts/flux-bootrap.sh`
+(edit `scripts/flux-env.sh` first — it hardcodes owner/repo/branch/cluster path).
+
+## Architecture
+
+### Deployment flow
+
+Terraform (`tf/`) creates the kind cluster and installs the **bare minimum** that Flux cannot install
+itself, then hands everything else to Flux:
+
+1. `kind_cluster` — CNI and kube-proxy are disabled when `cilium_helmrelease_path` is set; kubeadm patches
+   bind controller-manager/scheduler/etcd/kube-proxy metrics to `0.0.0.0` so kube-prometheus can scrape them.
+2. `helm_release.cilium` — installed directly by Terraform because there is no CNI yet. Its version and
+   values are **parsed out of `infrastructure/lib/config/cilium/release-cilium.yaml`** (`local.cilium_*` in
+   `tf/main.tf`) so the Flux HelmRelease stays the single source of truth. Terraform strips the
+   ServiceMonitors from the values since the Prometheus CRDs don't exist yet.
+3. metallb + optional coredns patching, via `github.com/deas/terraform-modules`.
+4. `module.flux` — applies `var.flux_kustomization_path` (default `../clusters/local/flux-system`).
+
+From there Flux reconciles `clusters/<cluster>/`.
+
+Note that `clusters/local/` has **no** `kustomization.yaml`, so Flux auto-generates one from every `.yaml`
+below it — including `flux-system/gotk-*.yaml`. That is what makes Flux self-managing: it reapplies its own
+components and, critically, the `GitRepository` URL from `gotk-sync.yaml` on every reconcile. Patching that
+URL live is therefore pointless; it reverts within a minute unless you change it in git.
+
+### Currently disabled components
+
+Kept in-tree but commented out of their kustomizations, each with the reason inline:
+
+| Component | Where | Why |
+|---|---|---|
+| Knative (operator + `KnativeEventing`) | `infrastructure/common/controllers`, `apps/common` | Vendored `operator-1.8.6.yaml` contains a literal `$NAME`, which Flux 2.x's **strict** `postBuild` envsubst rejects, failing the entire Kustomization. Also 1.8.6 predates the k8s 1.33 floor. Fixable with a `kustomize.toolkit.fluxcd.io/substitute: disabled` patch, but needs a version bump too. |
+| eventrouter (+ its PodMonitor) | `infrastructure/lib/observability`, `apps/common/monitoring` | `gcr.io/heptio-images/eventrouter:latest` 403s — Heptio's registry is gone and the project is archived. Needs a replacement, not a retag. |
+
+Both matter because `infra-controllers` runs with `wait: true`: one ImagePullBackOff holds the whole
+Kustomization non-ready, which then blocks `apps` via `dependsOn`.
+
+### Manifest layering
+
+Three trees, each with the same `base|lib` → `common` → per-cluster shape:
+
+- `clusters/<name>/` — the Flux entrypoint. `flux-system/` holds `gotk-components.yaml` + `gotk-sync.yaml`
+  (generated by flux — do not hand-edit) plus a `kustomization.yaml` that patches proxy env into the flux
+  controllers. `infrastructure.yaml` and `apps.yaml` declare the Flux `Kustomization` CRs, their
+  `dependsOn` ordering, and `postBuild.substitute` variables.
+- `infrastructure/` — `lib/<component>/` are the reusable units (sources, observability, istio,
+  istio-ingress, knative *(disabled)*, config/cilium, ww-gitops); `common/controllers` and `common/configs` compose
+  them; `local/controllers` and `local/configs` overlay per-cluster. Flux runs **controllers before
+  configs** (`infra-configs` `dependsOn: infra-controllers`).
+- `apps/` — `base/sock-shop` → `common/weak-sock-shop` → `common/resilient-sock-shop` (the "resilient"
+  overlay is just `replicas: 2` patched onto everything labelled `app=sock-shop`). `apps/common` composes
+  litmus + knative + monitoring; `apps/local` adds `doom`.
+
+All Helm repositories live in `infrastructure/lib/sources/` under namespace `flux-system`; every
+`HelmRelease` elsewhere references them by `sourceRef` with `namespace: flux-system`.
+
+Cluster variants: `local` (default), `local-proxy` (adds `HTTPS_PROXY`/`NO_PROXY` + a `ca-certs`
+ConfigMap mount into the flux controllers), `production` (mostly a stub).
+
+### The sock-shop scenario is deployed by the chaos workflow, not by Flux
+
+`apps/common/kustomization.yaml` deliberately does **not** include sock-shop. Instead
+`workflows/sock-shop/workflow.yaml` (an Argo `Workflow` run by Litmus) `kubectl apply`s
+`app-manifest/{weak,resilient}-sock-shop.yaml` as its first step and deletes it at the end. Those files in
+`app-manifest/` are **pre-rendered output of the `apps/common/*-sock-shop` overlays**, committed because
+the litmus runner image has no `kustomize`/`git`. If you change the sock-shop overlays, regenerate them:
+
+```sh
+kustomize build apps/common/weak-sock-shop      > app-manifest/weak-sock-shop.yaml
+kustomize build apps/common/resilient-sock-shop > app-manifest/resilient-sock-shop.yaml
+```
+
+(The committed files were rendered with an older kustomize, so a regen produces the same resource set in a
+different order — expect a large but semantically empty diff.)
+
+The `appFlavour` workflow parameter (`weak` | `resilient` | `""`) picks which one; `""` uses a
+pre-existing app. Experiments default to the containerd socket (`/var/run/containerd/containerd.sock`).
+
+### Generated-from-directory ConfigMaps
+
+Several ConfigMaps are checked in but produced from a directory by a make target — edit the source files,
+then re-run the target and commit the result:
+
+```sh
+make create-dashboard-configmaps        # dashboards/sock-shop → infrastructure/lib/observability/configmap-dashboards-sock-shop.yaml
+make create-litmus-server-rbac-configmaps  # apps/common/litmus/manifests → apps/common/litmus/configmap-manifests.yaml
+make create-locust-configmap            # apps/common/loadtest/locustfile.py (prints to stdout)
+```
+
+Grafana picks dashboards up via the sidecar label — the dashboard target reminds you to add it manually.
+
+### Proxy / custom CA support
+
+Deliberate design point, not incidental. Proxy config has to be injected in several places: kind and most
+tooling via `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY`; flux via the `clusters/local-proxy/flux-system`
+kustomize patch; litmus via runtime `kubectl patch` (`make patch-litmus-ca-certs patch-litmus-proxy-env`,
+patch files in `assets/`). **The litmus patch is now legacy** — the 3.x chart has a native top-level
+`proxy.{httpProxy,httpsProxy,noProxy,components}` block, stubbed out in `apps/common/litmus/release.yaml`.
+Custom CAs are overlaid into containers as a `ca-certs` ConfigMap generated from
+the host's `/etc/ssl/certs/ca-certificates.crt` (`make create-ca-res` → `target/manifest-ca-certs.yaml`,
+which is then fed to Terraform as `bootstrap_path`). Note the chicken-and-egg comment in
+`clusters/local-proxy/flux-system/kustomization.yaml`: the proxy cannot be patched at bootstrap when the
+initial repo fetch is over HTTPS.
+
+### Access / ports
+
+metallb shares one IP across services via `metallb.universe.tf/allow-shared-ip`. Litmus portal `9091`,
+litmus server `9002`, Grafana `3000`, Zipkin `9411`, Kiali `20001`. Default creds: Grafana
+`admin`/`prom-operator`, Litmus `admin`/`litmus`.
+
+### Testing a change end to end
+
+There is no CI job that actually reconciles this repo, and `flux bootstrap` needs a reachable git remote.
+To exercise the real `GitRepository → Kustomization → HelmRelease` path without pushing anywhere public,
+run a Gitea inside the test cluster and point Flux at it:
+
+1. `kind create cluster --name ka0s --kubeconfig <scratch>/kubeconfig` with a ≥1.33 node image and the
+   kubeadm patches from `tf/main.tf`. Use a **separate kubeconfig** — `kind create` otherwise rewrites the
+   current context in `~/.kube/config`.
+2. Deploy a minimal Gitea (sqlite, `INSTALL_LOCK=true`), then
+   `su git -c "gitea admin user create ..."` — the CLI refuses to run as root — and create a repo via its API.
+3. Copy the working tree (**not** a git clone, so uncommitted changes are covered) into a scratch dir,
+   `git init`, commit, and push via `kubectl port-forward`.
+4. In the *pushed copy only*, rewrite the `GitRepository` URL in `clusters/local/flux-system/gotk-sync.yaml`
+   to the in-cluster Gitea service. Patching the live object is not enough — see the self-management note
+   above; Flux will revert it to the GitHub URL and silently reconcile upstream `main` instead.
+5. `kustomize build clusters/local/flux-system | kubectl apply --server-side -f -`, twice — the first pass
+   installs the CRDs and the CRs in the same apply fail with "ensure CRDs are installed first".
+
+Gotcha: the host may already be using port 3000 (Grafana's default), which produces confusing 404s from an
+unrelated service rather than a connection error. Pick a free local port for the forward.
+
+### `src/` (babashka/Clojure)
+
+Exploratory `.cljc` for driving the Litmus Portal REST/GraphQL API (`ka0s.command`, `ka0s.config`). There is
+no `bb.edn`/`deps.edn` and no build or test wiring — treat it as a scratch client, not a shipped component.
+Raw `curl` equivalents live in `scratch.md`.
+
+## CI
+
+- `pr.yml` (PRs + push to main): `make fmt` and `make lint` only — Terraform gates.
+- `test.yaml`: `./scripts/validate.sh`.
+- `e2e.yaml`: kind + flux reconciliation, but still points at `./clusters/staging` and nginx/redis/podinfo
+  HelmReleases that don't exist in this repo — it is stale/inherited from upstream.
+
+`scripts/gh-disable-workflows.sh` disables `e2e` and `test`; the README suggests doing this on a fresh fork.
+
+## Known rough edges in this repo
+
+- README says `scripts/flux-bootstrap.sh`; the file is `scripts/flux-bootrap.sh`. README also references a
+  `recreate-ca-res` target — the real ones are `create-ca-res` / `recreate-litmus-ca-res`.
+- `infrastructure/lib/istio-helm-403/` and `istio-ingress-helm-403/` are raw-manifest workarounds for a 403
+  from the Istio Helm repo; the live path is `lib/istio` + `lib/istio-ingress`.
+- `postBuild.substitute` is intentionally left off the `apps` Kustomization to avoid fighting
+  `kustomize.toolkit.fluxcd.io/substitute: disabled` in the knative operator manifests.
+- `apps/production/` and `clusters/production/` are aspirational: the apps overlay is an empty placeholder
+  and `clusters/production/infrastructure.yaml` points at `./infrastructure`, which has no root
+  `kustomization.yaml`. Only the `local` cluster is real.
+- `apps/production/podinfo-values.yaml` is a patch fragment, not a complete `HelmRelease`; it fails
+  standalone kubeconform but is never built (its `patches:` entry is commented out).
+- The ChaosHub content in `workflows/` and `charts/` is still in the **Litmus 2.x** layout
+  (`<category>/` + Argo `Workflow`). Litmus 3.x expects `faults/` + `experiments/`, so the hub is
+  currently out of sync with the deployed 3.30.0 ChaosCenter — a known, deferred follow-up.
+- Experiments needing `/var/run/docker.sock` do not work on containerd (`disk-fill` is commented out of the
+  sock-shop workflow for this reason).
+- Open TODOs are tracked as `TODO` comments in-tree and in the README's TODO/Known Issues sections.

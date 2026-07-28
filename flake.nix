@@ -1,6 +1,6 @@
 {
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-22.11";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     devenv.url = "github:cachix/devenv";
   };
 
@@ -35,6 +35,12 @@
                    pkgs.grafana-loki
                    pkgs.kubectl
                    pkgs.istioctl
+                   # `scripts/validate.sh` needs both of these, and used to
+                   # assume they were installed out of band (CI still gets them
+                   # from .github/actions/tools). Note it wants mikefarah yq
+                   # (yq-go), not the python `yq` wrapper - the syntax differs.
+                   pkgs.kubeconform
+                   pkgs.yq-go
                    #pkgs.docker
                    ];
 

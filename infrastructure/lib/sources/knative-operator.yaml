@@ -1,6 +1,6 @@
 ---
 # TODO This repo does not provide this built artifact that we are looking for
-apiVersion: source.toolkit.fluxcd.io/v1beta2
+apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
   name: knative-operator

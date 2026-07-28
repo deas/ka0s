@@ -6,8 +6,10 @@ variable "kind_cluster_name" {
 }
 
 variable "kind_cluster_image" {
+  # Flux 2.9.x requires Kubernetes >= 1.33, so v1.25.8 is no longer an option.
+  # kind v0.32.0 also ships v1.34.8, v1.35.5 and v1.36.1 node images.
   type    = string
-  default = "kindest/node:v1.25.8"
+  default = "kindest/node:v1.33.12"
 }
 
 variable "id_rsa_ro_path" {

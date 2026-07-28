@@ -1,4 +1,4 @@
-apiVersion: helm.toolkit.fluxcd.io/v2beta1
+apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: litmus
@@ -12,8 +12,7 @@ spec:
         kind: HelmRepository
         name: litmuschaos
         namespace: flux-system
-      version: "2.15.10"
-      # version: "16.x"
+      version: "3.30.0"
   interval: 5m
   install:
     remediation:
@@ -28,44 +27,31 @@ spec:
             # metallb.universe.tf/loadBalancerIPs: "172.18.255.200"
       server:
         graphqlServer:
-          # volumes:
-          # - name: gitops-storage
-          #   emptyDir: {}
-          # - name: hub-storage
-          #   emptyDir: {}
-          # - name: ka0s-manifests
-          #   configMap:
-          #     name: ka0s-manifests
-          # volumeMounts:
-          # - mountPath: /tmp/
-          #   name: gitops-storage
-          # - mountPath: /tmp/version
-          #   name: hub-storage
-          # - name: ka0s-manifests
-          #   mountPath: /litmus/manifests/cluster/4a_ka0s_rbac.yaml
-          #   subPath: 4a_ka0s_rbac.yaml
           service:
             type: LoadBalancer
             annotations:
               metallb.universe.tf/allow-shared-ip: "litmus-share"
-            # metallb.universe.tf/loadBalancerIPs: "172.18.255.200"
-    #server:
-    ## TODO: chaos-litmus-server should support HTTPS_PROXY, HTTP_PROXY, NO_PROXY and ca certs (via mount)
-    ## TODO: Appears to be minimal bit to get proxy - should probably tweak upstream chart, or use https://fluxcd.io/flux/components/helm/helmreleases/#post-renderers
-    #  graphqlServer:
-    #    genericEnv:
-    #      TLS_SECRET_NAME: ""
-    #      TLS_CERT_64: ""
-    #      SELF_AGENT: "true"
-    #      SELF_AGENT_NODE_SELECTOR: ""
-    #      SELF_AGENT_TOLERATIONS: ""
-    #      CONTAINER_RUNTIME_EXECUTOR: "k8sapi"
-    #      HUB_BRANCH_NAME: "v2.14.x"
-    #      AGENT_DEPLOYMENTS: '["app=chaos-exporter", "name=chaos-operator", "app=event-tracker", "app=workflow-controller"]'
-    #      LITMUS_AUTH_GRPC_PORT: ":3030"
-    #      WORKFLOW_HELPER_IMAGE_VERSION: "2.14.0"
-    #      REMOTE_HUB_MAX_SIZE: "5000000"
-    #      # Provide UI endpoint if using namespaced scope
-    #      CHAOS_CENTER_UI_ENDPOINT: ""
-    #      # HTTPS_PROXY: "http://192.168.1.121:3128"
-    #      # NO_PROXY: ".cluster.local.,.cluster.local,.svc"
+              # metallb.universe.tf/loadBalancerIPs: "172.18.255.200"
+    # 3.x ships a first class proxy block, so we no longer need the runtime
+    # `kubectl patch` we used for 2.x (see Makefile patch-litmus-proxy-env).
+    # Only the `local-proxy` flavour needs this.
+    # proxy:
+    #   httpProxy: "http://proxy.local:3128"
+    #   httpsProxy: "http://proxy.local:3128"
+    #   noProxy: ".cluster.local.,.cluster.local,.svc"
+    #   components:
+    #     - auth-server
+    #     - gql-server
+    #
+    # NOTE (3.x migration): the chart is now the ChaosCenter control plane only.
+    # There is no `SELF_AGENT` any more - the execution plane is a separate
+    # "Chaos Infrastructure" that gets connected to a ChaosCenter environment
+    # after the portal is up, and it is what brings the ChaosEngine/ChaosExperiment/
+    # ChaosResult CRDs with it. Wiring that up (and porting the ChaosHub in
+    # `workflows/` to the 3.x `faults/` + `experiments/` layout) is deliberately
+    # left to a follow-up.
+    #
+    # Useful `portal.server.graphqlServer.genericEnv` keys, renamed since 2.x:
+    #   AGENT_DEPLOYMENTS -> INFRA_DEPLOYMENTS
+    #   HUB_BRANCH_NAME   -> DEFAULT_HUB_BRANCH_NAME  (defaults to v3.30.x)
+    #   (new)                INFRA_COMPATIBLE_VERSIONS

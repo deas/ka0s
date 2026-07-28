@@ -1,8 +1,15 @@
+# Lets whatever runs our chaos scenarios manage the Service-/PodMonitors the
+# sock-shop manifests carry, and list workloads. Without it we used to get:
 # clusterroles.rbac.authorization.k8s.io "ka0s-cluster-role" is forbidden: user "system:serviceaccount:litmus:litmus-server-account" (groups=["system:serviceaccounts" "system:serviceaccounts:litmus" "system:authenticated"]) is attempting to grant RBAC permissions not currently held:
 # {APIGroups:["monitoring.coreos.com"], Resources:["podmonitors"], Verbs:["create" "get" "watch" "patch" "delete" "list"]}
 # {APIGroups:["monitoring.coreos.com"], Resources:["servicemonitors"], Verbs:["create" "get" "watch" "patch" "delete" "list"]}
-# clusterroles.rbac.authorization.k8s.io "ka0s-cluster-role" not found
-# SOME MANIFESTS HAS NOT BEEN INSTALLED:
+#
+# TODO (3.x migration): both subjects below are 2.x names and no longer exist.
+# The 3.x ChaosCenter chart creates no ServiceAccount of its own (its Deployments
+# run as `default`), and `argo-chaos` came with the 2.x self-agent, which 3.x
+# replaced with a separately connected Chaos Infrastructure. Binding to absent
+# subjects is accepted by the API server and simply grants nothing, so this is
+# inert rather than broken - re-point it when the infrastructure is wired up.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:

@@ -5,7 +5,12 @@ resources:
   - namespace.yaml
   - release-kube-prometheus.yaml
   - release-loki.yaml
-  - eventrouter.yaml
+  # DISABLED: gcr.io/heptio-images/eventrouter:latest is gone - the registry now
+  # answers 403 for anonymous pulls and the project (vmware-archive/eventrouter)
+  # is archived. It ImagePullBackOffs and, because infra-controllers runs with
+  # `wait: true`, it held the whole Kustomization non-ready. Needs a replacement
+  # (see the event-exporter TODO below) rather than a new tag.
+  # - eventrouter.yaml
   # TODO: event-exporter/kubewatch and other current things don't directly play with prometheus
   # - release-kubernetes-event-exporter.yaml
   # - podmonitor-kubernetes-event-exporter.yaml
