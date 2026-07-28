@@ -105,7 +105,31 @@ Acting as a ChaosHub, this repo serves the `sock-shop` [scenario/experiment](./e
 
 ### Autentication
 Grafana : `admin` / `prom-operator`.
-Litmus : `admin` / `litmus`.
+Litmus : `admin` / `litmus` - **but ChaosCenter 3.x refuses every API call until that initial password has been
+rotated** (`{"error":"default password not updated"}`), including creating the first project. Change it in the UI, or:
+
+```sh
+curl -s -X POST "$LITMUS_ENDPOINT/auth/update/password" -H "Authorization: Bearer $TOKEN" \
+  -d '{"username":"admin","oldPassword":"litmus","newPassword":"..."}'
+```
+
+### Connecting a Chaos Infrastructure
+
+Litmus 3.x split the control plane (ChaosCenter, deployed by Flux) from the execution plane. The 2.x self-agent is
+gone, so **nothing executes chaos until an infrastructure is connected** - that step is what installs the
+`ChaosEngine`/`ChaosExperiment`/`ChaosResult` CRDs, the argo workflow controller, chaos-operator, chaos-exporter and
+the `argo-chaos` / `litmus-admin` service accounts the scenarios reference.
+
+ChaosCenter generates that manifest per infrastructure with a server-side id and access key, so it cannot be
+committed and Flux cannot own it. Bootstrap it once with:
+
+```sh
+LITMUS_PASSWORD=... ./scripts/connect-chaos-infra.sh
+```
+
+`LITMUS_ENDPOINT` defaults to the metallb IP of `litmus-frontend-service`. It has to be reachable **both** from your
+shell and from inside the cluster, because it is baked into the subscriber Deployment - a `kubectl port-forward`
+address will not do.
 
 ## TODO
 - There are TODO tags in the code
@@ -123,8 +147,11 @@ Litmus : `admin` / `litmus`.
 - ~~Port the ChaosHub content to the 3.x `faults/` + `experiments/` layout~~
 - Add ka0s-specific faults under `faults/ka0s/` (empty placeholder category for now)
 - `experiments/sock-shop/experiment_cron.yaml` has drifted from `experiment.yaml` - it still uses `litmus-app-deployer` and lacks the `appFlavour`/`httpsProxy`/`socketPath` parameters
-- Bump Knative (operator still 1.8.6) and re-enable it - currently disabled
+- ~~Bump Knative (operator still 1.8.6) and re-enable it~~ (now 1.21.4 and re-enabled)
+- Move Knative to the 1.22.x operator - needs the kind node image on 1.34 first, see Known Issues
 - Replace the archived `eventrouter` - currently disabled
+- Bump `kube-prometheus-stack` (45.7.1), `loki` (4.8.0), `promtail` (6.9.3) and metallb (v0.13.7 in `tf/main.tf`) - all still on 2023 pins
+- `infrastructure/base/istio/release-jaeger.yaml` is pinned at 0.69.1 and is not referenced by any kustomization - either wire it up on a current chart or drop it
 - `disk-fill` does not yet play with containerd?
 - Catchup `cron` scheduled sock-shop workflow
 - Introduce PrometheusRule Sock-Shop alerts
@@ -136,11 +163,14 @@ Litmus : `admin` / `litmus`.
 
 ## Known Issues
 - Some experiments from `litmus-go` appear to rely on `/var/run/docker.sock` which does not exist with containerd based environments ([see](https://docs.litmuschaos.io/docs/troubleshooting))
-- Knative is currently **disabled**. Flux 2.x runs `postBuild` envsubst in strict mode and the vendored `operator-1.8.6.yaml` contains a literal `$NAME`, which fails the whole `infra-controllers` Kustomization. The operator also predates the Kubernetes 1.33 floor that Flux 2.9 requires.
+- The Knative operator is held at **1.21.4**, not the newest 1.22.x: 1.22 hard-fails at startup with `kubernetes version "1.33.12" is not compatible, need at least "1.34.0-0"`. Bump it together with `kind_cluster_image` in `tf/variables.tf`.
 - `eventrouter` is currently **disabled**: `gcr.io/heptio-images/eventrouter` now answers 403 and the project is archived.
-- Litmus 3.x is ChaosCenter (control plane) only. There is no `SELF_AGENT` any more, so no chaos executes until a Chaos Infrastructure is connected to an environment.
+- Litmus 3.x is ChaosCenter (control plane) only. There is no `SELF_AGENT` any more, so no chaos executes until a Chaos Infrastructure is connected - see above.
+- The chart's `CHAOS_GRAPH_QL_ENDPOINT` default assumes the release is named `chaos-litmus`; ours is `litmus`, so `apps/common/litmus/release.yaml` sets it explicitly. Without it every connected infrastructure CrashLoopBackOffs on `Failed to confirm agent ... no such host` while ChaosCenter still shows it registered. Note the odd spelling - envconfig splits the `GraphQL` acronym.
+- `litmusctl` ignores `$KUBECONFIG`; it uses the current context in `~/.kube/config` unless `--kubeconfig` is passed. `scripts/connect-chaos-infra.sh` always passes it.
+- Terraform builds cilium's values with a **shallow** `merge`, so the `hubble` block it injects replaces the repo's hubble config wholesale. The Terraform-installed cilium therefore runs with hubble at chart defaults until Flux adopts the release.
 - Knative deployment straight from github deployment not possible
-- knative challenging, should probably merge `kustomize.toolkit.fluxcd.io/substitute: disabled` via `kustomize`. Other things need tweaks to upstream yaml to play with GitOps "... configured" / Managed fields)
+- ~~knative challenging, should probably merge `kustomize.toolkit.fluxcd.io/substitute: disabled` via `kustomize`~~ (done - see `infrastructure/lib/knative/kustomization.yaml`). Other things still need tweaks to upstream yaml to play with GitOps "... configured" / Managed fields
 - Istio Ingress appears to have an image pulling issue, so it takes a while to come up
 - litmus `helm` release removal should remove default agent?
 

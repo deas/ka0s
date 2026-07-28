@@ -12,7 +12,7 @@ spec:
         kind: HelmRepository
         name: kiali
         namespace: flux-system
-      version: "1.65.0"
+      version: "2.29.0"
   #dependsOn:
   #  - name: other-thing
   #    namespace: other-ns

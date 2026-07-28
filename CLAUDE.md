@@ -68,7 +68,12 @@ itself, then hands everything else to Flux:
 2. `helm_release.cilium` — installed directly by Terraform because there is no CNI yet. Its version and
    values are **parsed out of `infrastructure/lib/config/cilium/release-cilium.yaml`** (`local.cilium_*` in
    `tf/main.tf`) so the Flux HelmRelease stays the single source of truth. Terraform strips the
-   ServiceMonitors from the values since the Prometheus CRDs don't exist yet.
+   ServiceMonitors from the values since the Prometheus CRDs don't exist yet — note that `merge` is shallow,
+   so the injected `hubble` key replaces the repo's whole hubble block, not just the ServiceMonitor fields.
+   Terraform also has to inject `k8sServiceHost`/`k8sServicePort`: with kube-proxy disabled nothing programs
+   the `10.96.0.1` kubernetes ClusterIP yet, so the agent's init container otherwise hangs on
+   `dial tcp 10.96.0.1:443: i/o timeout`. It points at `<cluster>-control-plane`, which resolves through
+   docker's embedded DNS — single-node only, which is all this module creates.
 3. metallb + optional coredns patching, via `github.com/deas/terraform-modules`.
 4. `module.flux` — applies `var.flux_kustomization_path` (default `../clusters/local/flux-system`).
 
@@ -85,11 +90,21 @@ Kept in-tree but commented out of their kustomizations, each with the reason inl
 
 | Component | Where | Why |
 |---|---|---|
-| Knative (operator + `KnativeEventing`) | `infrastructure/common/controllers`, `apps/common` | Vendored `operator-1.8.6.yaml` contains a literal `$NAME`, which Flux 2.x's **strict** `postBuild` envsubst rejects, failing the entire Kustomization. Also 1.8.6 predates the k8s 1.33 floor. Fixable with a `kustomize.toolkit.fluxcd.io/substitute: disabled` patch, but needs a version bump too. |
 | eventrouter (+ its PodMonitor) | `infrastructure/lib/observability`, `apps/common/monitoring` | `gcr.io/heptio-images/eventrouter:latest` 403s — Heptio's registry is gone and the project is archived. Needs a replacement, not a retag. |
 
-Both matter because `infra-controllers` runs with `wait: true`: one ImagePullBackOff holds the whole
-Kustomization non-ready, which then blocks `apps` via `dependsOn`.
+This matters because `infra-controllers` runs with `wait: true`: one ImagePullBackOff holds the whole
+Kustomization non-ready, which then blocks `apps` via `dependsOn`. Expect any "everything is green but the
+Kustomization says *Reconciliation in progress*" symptom to come down to a single unhealthy pod.
+
+Knative used to be in this table and no longer is. Two things had to happen: the operator moved 1.8.6 → 1.21.4,
+and the literal `${NAME}` / `${REVISION_UID}` in the vendored manifest — which Flux's **strict** `postBuild`
+envsubst rejects, failing the *entire* Kustomization rather than the offending resource — are now opted out
+per-resource with `kustomize.toolkit.fluxcd.io/substitute: disabled` patches in
+`infrastructure/lib/knative/kustomization.yaml`. Re-check that patch list with `grep -n '\$' operator-*.yaml`
+on every bump.
+
+**Do not jump Knative to 1.22.x** without also raising `kind_cluster_image`: the 1.22 operator refuses to start
+with `kubernetes version "1.33.12" is not compatible, need at least "1.34.0-0"`.
 
 ### Manifest layering
 
@@ -157,6 +172,31 @@ Note that endpoint answers **200 with a plain-text error body** for a path that 
 
 `assets/litmus/` holds standalone `ChaosEngine`s and old UI-exported workflows. They are dev scratch, not
 hub content — ChaosCenter never reads that directory.
+
+### The Litmus execution plane is not GitOps-managed
+
+3.x split ChaosCenter (control plane, deployed by Flux) from the **Chaos Infrastructure** (execution plane).
+The Helm chart no longer ships the `ChaosEngine`/`ChaosExperiment`/`ChaosResult` CRDs, the argo workflow
+controller, chaos-operator, chaos-exporter, or the `argo-chaos` / `litmus-admin` service accounts — those all
+arrive with a subscriber manifest that ChaosCenter **generates per infrastructure**, carrying a server-side
+infra id and access key. That cannot be committed, so `scripts/connect-chaos-infra.sh` (→ `make
+connect-chaos-infra`) is a one-shot bootstrap rather than something Flux owns. Until it runs, nothing executes
+chaos and `apps/common/litmus/rbac.yaml` binds to service accounts that do not exist yet.
+
+Three traps, all of which look like something else:
+
+- **`CHAOS_GRAPH_QL_ENDPOINT`** — the Go default is a hardcoded `http://chaos-litmus-server-service:9002`,
+  i.e. it assumes the Helm release is named `chaos-litmus`. Ours is `litmus`, so `release.yaml` sets it
+  explicitly. Without it the subscriber CrashLoopBackOffs on `Failed to confirm agent … no such host` while
+  ChaosCenter still reports the infra registered. Mind the spelling: the field is `ChaosGraphQLEndpoint` with
+  envconfig `split_words`, and envconfig splits the acronym — `CHAOS_GRAPHQL_ENDPOINT` is silently ignored.
+- **The endpoint must be reachable from both sides.** It gets baked into the subscriber Deployment, so a
+  `kubectl port-forward` address registers fine and then fails inside the cluster. Use the metallb IP.
+- **`litmusctl` ignores `$KUBECONFIG`** and falls back to the current context in `~/.kube/config` — it will
+  install the execution plane into the wrong cluster without saying so. Always pass `--kubeconfig`.
+
+ChaosCenter 3.x also refuses *every* authenticated API call, including creating the first project, until the
+initial `admin`/`litmus` password is rotated (`{"error":"default password not updated"}`).
 
 The `appFlavour` workflow parameter (`weak` | `resilient` | `""`) picks which one; `""` uses a
 pre-existing app. Experiments default to the containerd socket (`/var/run/containerd/containerd.sock`).

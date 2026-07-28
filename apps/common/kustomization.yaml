@@ -3,7 +3,6 @@ kind: Kustomization
 resources:
   - litmus
   # - flux-system
-  # DISABLED alongside ../../infrastructure/lib/knative - the KnativeEventing CR
-  # here needs CRDs that only the (now disabled) knative operator provides.
-  # - knative
+  # Re-enabled alongside ../../infrastructure/lib/knative (operator 1.22.3).
+  - knative
   - monitoring

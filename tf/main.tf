@@ -16,6 +16,12 @@ locals {
   cilium_spec         = try(yamldecode(file(var.cilium_helmrelease_path))["spec"], null)
   cilium_version      = try(local.cilium_spec["chart"]["spec"]["version"], null)
   cilium_release_name = try(local.cilium_spec["releaseName"], null)
+  # NOTE: `merge` is shallow, so the "hubble" key below REPLACES the whole
+  # hubble block from the HelmRelease rather than only switching the
+  # ServiceMonitors off. That is deliberate - the Prometheus CRDs do not exist
+  # at bootstrap - but it does mean the Terraform-installed cilium runs with
+  # hubble at chart defaults, and only picks up the repo's hubble config once
+  # Flux adopts the release.
   cilium_values = try(yamlencode(merge(
     local.cilium_spec["values"],
     {
@@ -23,6 +29,15 @@ locals {
         "metrics" = { "serviceMonitor" = { "enabled" = false } },
         "relay"   = { "prometheus" = { "serviceMonitor" = { "enabled" = false } } }
       }
+      # Required, not optional. kube-proxy is disabled whenever cilium is the
+      # CNI (see kube_proxy_mode below), so nothing programs the 10.96.0.1
+      # kubernetes ClusterIP yet and the cilium agent's init container hangs on
+      # `dial tcp 10.96.0.1:443: i/o timeout` until helm times out. Point it at
+      # the kind node instead - the control-plane container name resolves
+      # through docker's embedded DNS on the kind network, so this needs no
+      # IP lookup. Single-node only, which is what this module creates.
+      "k8sServiceHost" = "${var.kind_cluster_name}-control-plane"
+      "k8sServicePort" = 6443
     }
   )), null)
   # We want kind to fully play with kube-prometheus

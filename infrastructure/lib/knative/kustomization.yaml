@@ -2,4 +2,35 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 # namespace: ..
 resources:
-  - operator-1.8.6.yaml
+  - operator-1.21.4.yaml
+
+# Flux runs postBuild envsubst in STRICT mode, so a literal `$VAR` anywhere in a
+# vendored manifest fails the whole Kustomization with
+# `variable not set (strict mode): "NAME"` - not just the offending resource.
+# Three resources in the upstream operator manifest carry such literals:
+#   - both CRDs document a `${NAME}` image-override placeholder
+#   - config-observability documents a `${REVISION_UID}` kibana query
+# None of them want substitution, so opt them out. Keep this list in step when
+# bumping the operator - `grep -n '\$' operator-*.yaml` finds the candidates.
+patches:
+  - target:
+      kind: CustomResourceDefinition
+      name: knativeeventings.operator.knative.dev
+    patch: |
+      - op: add
+        path: /metadata/annotations/kustomize.toolkit.fluxcd.io~1substitute
+        value: disabled
+  - target:
+      kind: CustomResourceDefinition
+      name: knativeservings.operator.knative.dev
+    patch: |
+      - op: add
+        path: /metadata/annotations/kustomize.toolkit.fluxcd.io~1substitute
+        value: disabled
+  - target:
+      kind: ConfigMap
+      name: config-observability
+    patch: |
+      - op: add
+        path: /metadata/annotations/kustomize.toolkit.fluxcd.io~1substitute
+        value: disabled
