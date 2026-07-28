@@ -75,6 +75,10 @@ LITMUS_CRDS_URL=https://raw.githubusercontent.com/litmuschaos/litmus/$(LITMUS_VE
 apply-litmus-crds: ## Apply litmus crds only. This is needed for litmusctl to deploy.
 	$(KUBECTL) apply --server-side -f $(LITMUS_CRDS_URL)
 
+.PHONY: connect-chaos-infra
+connect-chaos-infra: ## Connect a Chaos Infrastructure (3.x execution plane). Needs LITMUS_PASSWORD.
+	./scripts/connect-chaos-infra.sh
+
 
 .PHONY: workload-labels
 workload-labels:

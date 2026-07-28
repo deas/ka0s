@@ -32,6 +32,22 @@ spec:
             annotations:
               metallb.universe.tf/allow-shared-ip: "litmus-share"
               # metallb.universe.tf/loadBalancerIPs: "172.18.255.200"
+          genericEnv:
+            # REQUIRED because we set `releaseName: litmus` rather than the
+            # chart's own `chaos-litmus`. ChaosCenter bakes this address into
+            # every Chaos Infrastructure subscriber manifest it generates, and
+            # the Go default is a hardcoded `http://chaos-litmus-server-service:9002`
+            # (graphql/server/utils/variables.go). Leave it unset and every
+            # connected infrastructure CrashLoopBackOffs with
+            # `Failed to confirm agent ... no such host`, while ChaosCenter still
+            # reports the infra as registered - so it reads as a DNS problem
+            # rather than a naming one.
+            #
+            # Mind the spelling: the Go field is `ChaosGraphQLEndpoint` with
+            # envconfig `split_words`, and envconfig splits the acronym, so the
+            # variable is CHAOS_GRAPH_QL_ENDPOINT. `CHAOS_GRAPHQL_ENDPOINT` is
+            # silently ignored and you get the default back.
+            CHAOS_GRAPH_QL_ENDPOINT: "http://litmus-server-service.litmus.svc.cluster.local:9002"
     # 3.x ships a first class proxy block, so we no longer need the runtime
     # `kubectl patch` we used for 2.x (see Makefile patch-litmus-proxy-env).
     # Only the `local-proxy` flavour needs this.

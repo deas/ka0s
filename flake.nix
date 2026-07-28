@@ -41,6 +41,11 @@
                    # (yq-go), not the python `yq` wrapper - the syntax differs.
                    pkgs.kubeconform
                    pkgs.yq-go
+                   # `scripts/connect-chaos-infra.sh`. Note nixpkgs does not
+                   # stamp the version into the binary, so litmusctl's
+                   # ChaosCenter compatibility check prints an empty version
+                   # and an empty supported list. It is only a warning.
+                   pkgs.litmusctl
                    #pkgs.docker
                    ];
 
