@@ -17,7 +17,7 @@ help:  ## Display this help
 
 .PHONY: gen-keys
 gen-keys: ## Generate ssh keys
-	./script/gen-keys.sh
+	./scripts/gen-keys.sh
 
 .PHONY: gh-add-deploy-key
 gh-add-deploy-key: ## Add Deployment key to github
@@ -68,9 +68,12 @@ create-dashboard-configmaps: ## Create dashboard ConfigMaps
 create-litmus-server-rbac-configmaps: ## Create litmus server rbac ConfigMaps
 	$(KUBECTL) -n litmus create configmap ka0s-manifests --from-file=./apps/common/litmus/manifests -o yaml --dry-run=client > ./apps/common/litmus/configmap-manifests.yaml
 
+LITMUS_VERSION=3.30.0
+LITMUS_CRDS_URL=https://raw.githubusercontent.com/litmuschaos/litmus/$(LITMUS_VERSION)/chaoscenter/manifests/litmus-portal-crds.yml
+
 .PHONY: apply-litmus-crds
 apply-litmus-crds: ## Apply litmus crds only. This is needed for litmusctl to deploy.
-	$(KUBECTL) apply -f https://github.com/litmuschaos/litmus/blob/release-2.14.0/litmus-portal/manifests/litmus-portal-crds.yml
+	$(KUBECTL) apply --server-side -f $(LITMUS_CRDS_URL)
 
 
 .PHONY: workload-labels

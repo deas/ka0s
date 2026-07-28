@@ -4,4 +4,7 @@ namespace: monitoring
 resources:
 - podmonitor-flux-system.yaml
 - prometheus-operator-istio.yaml
-- prometheus-operator-eventrouter.yaml
+# DISABLED with infrastructure/lib/observability/eventrouter.yaml - scrapes a
+# workload that no longer deploys. Harmless if applied, but kept in sync so the
+# two are re-enabled together.
+# - prometheus-operator-eventrouter.yaml

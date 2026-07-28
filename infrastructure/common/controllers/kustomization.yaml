@@ -4,4 +4,13 @@ resources:
   - ../../lib/sources
   - ../../lib/observability
   - ../../lib/istio
-  - ../../lib/knative
+  # DISABLED during the flux 0.40 -> 2.9 upgrade. Two independent problems:
+  #  1. Flux 2.x runs postBuild envsubst in strict mode, and the vendored
+  #     operator-1.8.6.yaml contains a literal `$NAME` in a CRD description, so
+  #     the whole infra-controllers Kustomization fails with
+  #     `variable not set (strict mode): "NAME"`. Fixable with a kustomize patch
+  #     adding `kustomize.toolkit.fluxcd.io/substitute: disabled` to those CRDs.
+  #  2. The operator is pinned to 1.8.6 (2022), which predates the Kubernetes
+  #     1.33 floor that Flux 2.9 now requires.
+  # Re-enable once the operator is bumped - see the knative TODO in README.md.
+  # - ../../lib/knative
