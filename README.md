@@ -1,22 +1,83 @@
+<a id="readme-top"></a>
+
 # ka0s - Building Chaos around LitmusChaos on Kubernetes 🧪
 
-The primary goal of this project is to build a Chaos Engineering environment around the [LitmusChaos](https://litmuschaos.io/) platform. We try hard to provide a smooth development process including GitOps based deployment. Hence, we are leveraging `flux`, `terraform`, `nix` (using [devenv as a nix flake](https://devenv.sh/guides/using-with-flakes/)) and `kind` (maybe `k3s` soon). `nix` is no requirement, but strongly recommended as it should automatically provide you with the other tools - you should not have to worry about how to install things with your package manager.
+<!-- ABOUT THE PROJECT -->
 
-If you just want to kick the Chaos the tires quickly, or if you want to build a long lasting Chaos environment : This might be a place to start.
+## About The Project
 
-Experimentation is a natural element of Chaos Engineering. However, it should be just as natural in Software Development in general. That is why you might encounter bits (such as Knative) with no strong Chaos Engineering relationship in this repo. Those are meant to be optional.
+The primary goal of this project is to build a Chaos Engineering environment around the
+[LitmusChaos](https://litmuschaos.io/) platform. We try hard to provide a smooth
+development process including GitOps based deployment. Hence, we are leveraging `flux`,
+`opentofu`, `nix` (using [devenv as a nix flake](https://devenv.sh/guides/using-with-flakes/))
+and `kind` (maybe `k3s` soon). `nix` is no requirement, but strongly recommended as it
+should automatically provide you with the other tools - you should not have to worry
+about how to install things with your package manager.
 
-The default `localhost` cluster environment has very few requirements. It should work on many types of clusters. However, it is optimized to work with just enough resources to run the whole Chaos Stack and the resilient Sock Shop. It aims to make things easiliy accessible.
+If you just want to kick the Chaos tires quickly, or if you want to build a long lasting
+Chaos environment: This might be a place to start.
 
-Various things I built upon had minor issues (mostly because there where outdated). At this time, the "fixes" are here because I wanted to move on quickly. Would be happy to contribute back. 
+Experimentation is a natural element of Chaos Engineering. However, it should be just as
+natural in Software Development in general. That is why you might encounter bits (such as
+Knative) with no strong Chaos Engineering relationship in this repo. Those are meant to
+be optional.
 
-This repo is derived from [flux-conductr](https://github.com/deas/flux-conductr). Look at that, if you are after a similar experience, focused on `flux` specifically.
+This repo is derived from [flux-conductr](https://github.com/deas/flux-conductr). Its
+layout, cluster lifecycle, documentation and task-management conventions are shared with
+the sibling [argocd-conductr](https://github.com/deas/argocd-conductr) - the same idea on
+Argo CD instead of Flux.
 
-## Features
+### Goals
+
+- A Chaos Engineering environment you can rebuild from scratch, fast
+- The default `local` env has very few requirements and is optimized to run the whole
+  Chaos stack plus the resilient Sock Shop on just enough resources
+- Everything accessible: one metallb IP, documented ports, no port-forward archaeology
+- Declarative by default - edit manifests, commit, let Flux reconcile
+- First-class support for proxy / custom-CA environments
+- Act as a ChaosHub, not just consume one
+
+### Non Goals
+
+- Multi-cluster and stage promotion. The sibling argocd-conductr covers that ground
+  (Kargo, `stage/cluster-*` branches); here `production` is aspirational.
+- Being a general-purpose platform repo. Components with no chaos relationship are
+  opt-in, and some are dormant.
+
+### Decisions
+
+Various things we built upon had minor issues, mostly because they were outdated. For
+now the "fixes" live here because we wanted to move on quickly - happy to contribute
+back.
+
+**OpenTofu installs the bare minimum, Flux does the rest.** `tf/` creates the kind
+cluster and installs only what Flux cannot install itself: the CNI (there is no network
+yet), metallb, and Flux. Cilium's version and values are *parsed out of* the Flux
+`HelmRelease` so that manifest stays the single source of truth rather than being
+duplicated in HCL.
+
+**One Flux `Kustomization` per component.** `envs/<env>/` holds bootstrap manifests
+only; ordering is expressed with `dependsOn` per component rather than two coarse
+"controllers then configs" phases. A single unhealthy component then holds only itself
+non-ready instead of the whole platform.
+
+**The execution plane is deliberately not GitOps-managed.** Litmus 3.x generates the
+Chaos Infrastructure subscriber manifest per-infrastructure with a server-side id and
+access key, so it cannot be committed. `make connect-chaos-infra` is an honest one-shot
+bootstrap instead of a fiction.
+
+**The ChaosHub contract is directory names.** `experiments/` and `faults/` are read by
+name, with no manifest declaring the hub - so a wrong name reports zero faults instead
+of failing loudly. Do not restructure them casually.
+
+### Features
+
 - [LitmusChaos](https://litmuschaos.io/) platform
 - This repo acts as a ChaosHub
-- We serve the [Sock Shop Microservices Demo Application](https://microservices-demo.github.io/) as a scenario (defaulting to `containerd` experiments)
-- Tightly integrated Prometheus Stack including Grafana provisioned for the Sock Shop Appliation
+- We serve the [Sock Shop Microservices Demo Application](https://microservices-demo.github.io/)
+  as a scenario (defaulting to `containerd` experiments)
+- Tightly integrated Prometheus Stack including Grafana provisioned for the Sock Shop
+  application
 - Loki
 - Istio Eventing/Serving/Tracing (zipkin)
 - Cilium
@@ -24,160 +85,213 @@ This repo is derived from [flux-conductr](https://github.com/deas/flux-conductr)
 - [Locust](https://locust.io/) load testing (supporting the UI)
 - Portal API usage examples
 - Support for deployment in proxy/custom CA environments
-- Flux-/Terraform Deployment
-- Nix Dev Experience
+- Flux + OpenTofu deployment
+- `mise` for uniform tool versions locally and in CI, plus a `nix` dev shell
+- `make` based tasks, one front door
 - Doom (Opt-In/Next Gen)
 
-## Bootrapping
-Even though, we am trying to cover most things declaratively, some random bits may be covered by `make` targets. Simply calling the default target:
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- GETTING STARTED -->
+
+## Getting Started
+
+### Prerequisites
+
+- `make`
+- `kubectl`
+- `docker` (for `kind`)
+- `mise` (recommended - installs the pinned `opentofu`, `tflint`, `kubeconform`,
+  `kustomize`, `yq`, `helm`), or `nix` + `direnv` for the richer shell that also brings
+  `flux`, `istioctl`, `litmusctl` and `babashka`
 
 ```sh
-make
+make install-tools     # mise install
 ```
-should output help hinting at what is covered.
 
-You may also want to disable github actions to start.
+### Usage
 
-Optional: Generate ssh deployent keys and add public key to your repo
+The root [`Makefile`](./Makefile) is the entrypoint. Run `make` for the full list of
+targets; the **Clusters** section brings everything up from scratch (kind → cilium →
+metallb → Flux) via the OpenTofu module in [`./tf`](./tf), which it drives for you:
 
 ```sh
-make gen-keys
-make gh-add-deploy-key
+make cluster-up            # the usual entrypoint (ENV=local)
+make cluster-proxy-up      # the proxy / custom-CA variant (ENV=local-proxy)
+make open-app              # open the Litmus portal via its metallb IP
+make cluster-down          # tear the current ENV cluster back down
 ```
 
-There is a `terraform` + `kind` based bootstrap in [`tf`](./tf).
+`cluster-up` picks the right `tofu` workspace and tfvars per env, so you never touch
+`tofu workspace` directly. `tf/` is the engine - `make -C tf apply` still works if you
+prefer to drive it yourself. Override the env on any target:
 
 ```sh
-cp sample.tfvars terraform.tfvars
-# Set proper values in terraform.tfvars
-make apply
+make cluster-up ENV=local-proxy
 ```
-This should spin up the limus server. Once it is up
+
+If you want to see what a target will do before running it, dry-run it first:
 
 ```sh
-make open-app
+make -n cluster-up
 ```
 
-should open it in your browser.
+Note `make -n` is not fully side-effect-free for the `cluster-*` targets: make executes
+recipe lines containing `$(MAKE)`, so it really does select or create the tofu workspace.
 
-Alternatively, you can bootstrap or even upgrade an existing cluster (be sure to have current kubecontext set properly). Also, make sure `flux --version` shows desired version.
+**Nothing executes chaos yet.** Litmus 3.x ships only the control plane; connect an
+execution plane once:
+
+```sh
+LITMUS_PASSWORD=... make connect-chaos-infra
+```
+
+See [docs/chaos-infrastructure.md](./docs/chaos-infrastructure.md) - there are three
+traps there that each look like something else.
+
+Alternatively, you can bootstrap or even upgrade an existing cluster (be sure to have the
+current kubecontext set properly, and check `flux --version`):
 
 ```sh
 ./tools/flux-bootstrap.sh
 ```
 
-## Proxy / Custom CA support
-We aim at supporting environments requiring a proxy (including custom CA certificate chains) to access external services.
-
-A proxy has to be introduced in various places. Many systems (including  `kind`) support configuration via environment variables, namely `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`.
-
-For `flux`, we ship a [`local-proxy`](./envs/local-proxy/flux-system/kustomization.yaml) cluster adding that environment. Set this cluster in `tf/terraform.tfvars` to try it.
-
-For `litmus`, we only ship a runtime patch at the moment.
-
-Regarding custom certificates, we simply overlay the compiled file in the containers using a `ConfigMap`. By default, we assume we can generate it on the host executing the initial deployment:
+You may also want to disable github actions to start, and optionally generate ssh
+deployment keys and add the public key to your repo:
 
 ```sh
-make -n recreate-ca-res
+./tools/gh-disable-workflows.sh
+make gen-keys
+make gh-add-deploy-key
 ```
 
+### Proxy / Custom CA support
+
+We aim at supporting environments requiring a proxy (including custom CA certificate
+chains) to access external services. A proxy has to be introduced in various places.
+Many systems (including `kind`) support configuration via environment variables, namely
+`HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`.
+
+For `flux`, we ship a
+[`local-proxy`](./envs/local-proxy/flux-system/kustomization.yaml) env adding that
+environment - `make cluster-proxy-up` brings it up.
+
+For `litmus`, the runtime patch is now **legacy**: the 3.x chart has a native top-level
+`proxy.{httpProxy,httpsProxy,noProxy,components}` block, stubbed out in
+[`apps/apps/litmus/release.yaml`](./apps/apps/litmus/release.yaml).
+
+Regarding custom certificates, we simply overlay the compiled file in the containers
+using a `ConfigMap`. By default, we assume we can generate it on the host executing the
+initial deployment:
+
 ```sh
+make -n create-ca-res
 make -n patch-litmus-ca-certs patch-litmus-proxy-env
 ```
 
-should give you an idea how we patch a system.
+should give you an idea how we patch a system. The OpenTofu module also provides a
+mechanism to patch the `coredns` `ConfigMap`, which comes in handy behind a proxy. I use
+`mitmproxy` locally to try things out.
 
-The `terraform` module provides a mechanism to patch the `coredns` `ConfigMap`. This may come in handy when working with a proxy.
+### Access
 
-I use `mitmproxy` locally to try things out.
+The `local` env uses metallb to provide a loadbalancer. It binds multiple services to a
+single IP using `metallb.universe.tf/allow-shared-ip`:
 
-## Misc
-The `local` cluster uses metallb to provide a loadbalancer. It binds multiple services to a single IP using `metallb.universe.tf/allow-shared-ip`.
+| Port | Service |
+| --- | --- |
+| `9091` | Litmus Portal |
+| `9002` | Litmus Server (for remote agents) |
+| `3000` | Grafana |
+| `9411` | Zipkin (Mesh/Tracing) |
+| `20001` | Kiali (Mesh/Istio) |
 
-The following ports are used:
-- `9091` : Litmus Portal
-- `9002` : Litmus Server (for remote agents)
-- `3000` : Grafana
-- `9411` : Zipkin (Mesh/Tracing)
-- `20001` : Kiali (Mesh/Istio)
+`make all-loadbalancer-services` lists whatever is actually up.
 
-Acting as a ChaosHub, this repo serves the `sock-shop` [scenario/experiment](./experiments/sock-shop/experiment.yaml). The hub follows the Litmus 3.x layout: predefined scenarios live in [`experiments/`](./experiments), chaos faults in [`faults/`](./faults).
+Grafana: `admin` / `prom-operator`. Litmus: `admin` / `litmus` - **but ChaosCenter 3.x
+refuses every API call, including creating the first project, until that initial password
+has been rotated** (`{"error":"default password not updated"}`). See
+[docs/chaos-infrastructure.md](./docs/chaos-infrastructure.md).
 
-### Autentication
-Grafana : `admin` / `prom-operator`.
-Litmus : `admin` / `litmus` - **but ChaosCenter 3.x refuses every API call until that initial password has been
-rotated** (`{"error":"default password not updated"}`), including creating the first project. Change it in the UI, or:
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-```sh
-curl -s -X POST "$LITMUS_ENDPOINT/auth/update/password" -H "Authorization: Bearer $TOKEN" \
-  -d '{"username":"admin","oldPassword":"litmus","newPassword":"..."}'
-```
+<!-- DOCUMENTATION -->
 
-### Connecting a Chaos Infrastructure
+## Documentation
 
-Litmus 3.x split the control plane (ChaosCenter, deployed by Flux) from the execution plane. The 2.x self-agent is
-gone, so **nothing executes chaos until an infrastructure is connected** - that step is what installs the
-`ChaosEngine`/`ChaosExperiment`/`ChaosResult` CRDs, the argo workflow controller, chaos-operator, chaos-exporter and
-the `argo-chaos` / `litmus-admin` service accounts the scenarios reference.
+| Doc | What is in it |
+| --- | --- |
+| [AGENTS.md](./AGENTS.md) | The full map: layout, bootstrap flow, ordering, rough edges. Canonical for humans and agents alike. |
+| [docs/chaos-infrastructure.md](./docs/chaos-infrastructure.md) | Connecting the Litmus 3.x execution plane, and the three traps around it |
+| [docs/chaoshub.md](./docs/chaoshub.md) | The ChaosHub directory contract and the 2.x → 3.x rename |
+| [docs/e2e-gitea.md](./docs/e2e-gitea.md) | Exercising the real Flux path end to end with no reachable git remote |
+| [docs/litmus-api.md](./docs/litmus-api.md) | Raw `curl` against the Portal REST/GraphQL API |
+| [docs/agents/](./docs/agents/) | Issue tracker, triage labels and domain-doc conventions |
 
-ChaosCenter generates that manifest per infrastructure with a server-side id and access key, so it cannot be
-committed and Flux cannot own it. Bootstrap it once with:
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-```sh
-LITMUS_PASSWORD=... ./tools/connect-chaos-infra.sh
-```
-
-`LITMUS_ENDPOINT` defaults to the metallb IP of `litmus-frontend-service`. It has to be reachable **both** from your
-shell and from inside the cluster, because it is baked into the subscriber Deployment - a `kubectl port-forward`
-address will not do.
+<!-- TODO -->
 
 ## TODO
-- There are TODO tags in the code
-- Leverage `kustomize` with remote repos/resources in workflow (`litmuschaos/k8s:latest` does not yet have `git`) 
-- Leverage Istio for failure injection?
-- This repo can act as a ChaosHub - add it during setup
-- Add first class support for `mitmproxy` (ship deployment)
-- ~~Add first class support for remote agent?~~
-- ~~Try GitOps scenarios?~~
-- Manifests Naming
-- Fix annoying terraform plan ` yaml_incluster`
-- Add knative-serving/eventing/dns (using `nip.io`?)
-- Add mongodb/prometheus convenience (e.g. auth) targets to `Makefile`
-- ~~Test drive 3.0-beta~~ (now on 3.30.0)
-- ~~Port the ChaosHub content to the 3.x `faults/` + `experiments/` layout~~
-- Add ka0s-specific faults under `faults/ka0s/` (empty placeholder category for now)
-- `experiments/sock-shop/experiment_cron.yaml` has drifted from `experiment.yaml` - it still uses `litmus-app-deployer` and lacks the `appFlavour`/`httpsProxy`/`socketPath` parameters
-- ~~Bump Knative (operator still 1.8.6) and re-enable it~~ (now 1.21.4 and re-enabled)
-- Move Knative to the 1.22.x operator - needs the kind node image on 1.34 first, see Known Issues
-- Replace the archived `eventrouter` - currently disabled
-- Bump `kube-prometheus-stack` (45.7.1), `loki` (4.8.0), `promtail` (6.9.3) and metallb (v0.13.7 in `tf/main.tf`) - all still on 2023 pins
-- `apps/infra/istio/base/release-jaeger.yaml` is pinned at 0.69.1 and is not referenced by any kustomization - either wire it up on a current chart or drop it
-- `disk-fill` does not yet play with containerd?
-- Catchup `cron` scheduled sock-shop workflow
-- Introduce PrometheusRule Sock-Shop alerts
-- Recover chaos "enabled" in Sock Shop Dashboard
-- ~~Introduce istio based tracing~~
-- Introduce [deas/calendar_monkey](https://github.com/deas/calendar_monkey)? ;)
-- Use NodePort instead of LoadBalancer locally (just like we do it in `flux-conductr`)
 
+Tracked work lives in [`.scratch/`](./.scratch) as markdown, one file per ticket - no
+external tracker. See [docs/agents/issue-tracker.md](./docs/agents/issue-tracker.md) for
+the conventions.
+
+Themes: [`chaos-hub`](./.scratch/chaos-hub),
+[`chaos-execution`](./.scratch/chaos-execution), [`sock-shop`](./.scratch/sock-shop),
+[`observability`](./.scratch/observability), [`knative`](./.scratch/knative),
+[`networking`](./.scratch/networking), [`tooling-dx`](./.scratch/tooling-dx),
+[`ci-testing`](./.scratch/ci-testing), [`secrets`](./.scratch/secrets).
+
+There are also `TODO` tags in the code - they carry context.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- KNOWN ISSUES -->
 
 ## Known Issues
-- Some experiments from `litmus-go` appear to rely on `/var/run/docker.sock` which does not exist with containerd based environments ([see](https://docs.litmuschaos.io/docs/troubleshooting))
-- The Knative operator is held at **1.21.4**, not the newest 1.22.x: 1.22 hard-fails at startup with `kubernetes version "1.33.12" is not compatible, need at least "1.34.0-0"`. Bump it together with `kind_cluster_image` in `tf/variables.tf`.
-- `eventrouter` is currently **disabled**: `gcr.io/heptio-images/eventrouter` now answers 403 and the project is archived.
-- Litmus 3.x is ChaosCenter (control plane) only. There is no `SELF_AGENT` any more, so no chaos executes until a Chaos Infrastructure is connected - see above.
-- The chart's `CHAOS_GRAPH_QL_ENDPOINT` default assumes the release is named `chaos-litmus`; ours is `litmus`, so `apps/apps/litmus/release.yaml` sets it explicitly. Without it every connected infrastructure CrashLoopBackOffs on `Failed to confirm agent ... no such host` while ChaosCenter still shows it registered. Note the odd spelling - envconfig splits the `GraphQL` acronym.
-- `litmusctl` ignores `$KUBECONFIG`; it uses the current context in `~/.kube/config` unless `--kubeconfig` is passed. `tools/connect-chaos-infra.sh` always passes it.
-- Terraform builds cilium's values with a **shallow** `merge`, so the `hubble` block it injects replaces the repo's hubble config wholesale. The Terraform-installed cilium therefore runs with hubble at chart defaults until Flux adopts the release.
-- Knative deployment straight from github deployment not possible
-- ~~knative challenging, should probably merge `kustomize.toolkit.fluxcd.io/substitute: disabled` via `kustomize`~~ (done - see `apps/infra/knative/kustomization.yaml`). Other things still need tweaks to upstream yaml to play with GitOps "... configured" / Managed fields
-- Istio Ingress appears to have an image pulling issue, so it takes a while to come up
-- litmus `helm` release removal should remove default agent?
 
-## Misc/Random Bits
+- Some experiments from `litmus-go` appear to rely on `/var/run/docker.sock` which does
+  not exist with containerd based environments
+  ([see](https://docs.litmuschaos.io/docs/troubleshooting)).
+- The Knative operator is held at **1.21.4**, not the newest 1.22.x: 1.22 hard-fails at
+  startup with `kubernetes version "1.33.12" is not compatible, need at least
+  "1.34.0-0"`. Bump it together with `kind_cluster_image` in `tf/variables.tf`.
+- `eventrouter` is currently **disabled**: `gcr.io/heptio-images/eventrouter` now answers
+  403 and the project is archived.
+- Litmus 3.x is ChaosCenter (control plane) only. There is no `SELF_AGENT` any more, so
+  no chaos executes until a Chaos Infrastructure is connected - see above.
+- The chart's `CHAOS_GRAPH_QL_ENDPOINT` default assumes the release is named
+  `chaos-litmus`; ours is `litmus`, so `apps/apps/litmus/release.yaml` sets it
+  explicitly. Without it every connected infrastructure CrashLoopBackOffs on
+  `Failed to confirm agent ... no such host` while ChaosCenter still shows it
+  registered. Note the odd spelling - envconfig splits the `GraphQL` acronym.
+- `litmusctl` ignores `$KUBECONFIG`; it uses the current context in `~/.kube/config`
+  unless `--kubeconfig` is passed. `tools/connect-chaos-infra.sh` always passes it.
+- OpenTofu builds cilium's values with a **shallow** `merge`, so the `hubble` block it
+  injects replaces the repo's hubble config wholesale. The OpenTofu-installed cilium
+  therefore runs with hubble at chart defaults until Flux adopts the release.
+- `tf/` declares **two** kubectl providers (`gavinbunney` and `alekc`) because the
+  upstream `deas/terraform-modules`, pinned at `?ref=main`, disagrees with itself. See
+  `.scratch/tooling-dx/05-collapse-kubectl-providers.md`.
+- Knative deployment straight from a github release is not possible; upstream yaml still
+  needs tweaks to play with GitOps "... configured" / managed fields.
+- Istio Ingress appears to have an image pulling issue, so it takes a while to come up.
+- litmus `helm` release removal should remove the default agent?
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- REFERENCES -->
+
+## References
+
+- [flux2-kustomize-helm-example](https://github.com/fluxcd/flux2-kustomize-helm-example) - the layout ancestor
+- [Ways of structuring your repositories](https://fluxcd.io/flux/guides/repository-structure/)
+- [LitmusChaos docs](https://docs.litmuschaos.io/)
 - https://docs.cilium.io/en/stable/network/istio/
 - https://knative.dev/docs/install/installing-istio/#installing-istio
-- Deploy knative straight from github? like flux-monitoring.yaml?
 - [Running Knative with Istio in a Kind Cluster (old!)](https://www.arthurkoziel.com/running-knative-with-istio-in-kind/)
 - [Install Knative using quickstart](https://knative.dev/docs/getting-started/quickstart-install/)
 
+<p align="right">(<a href="#readme-top">back to top</a>)</p>

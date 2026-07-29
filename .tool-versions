@@ -4,7 +4,7 @@
 # The nix flake (flake.nix + direnv) is the richer path and additionally provides
 # flux, istioctl, litmusctl, babashka and grafana-loki, which mise has no
 # equivalents for. mise is what CI uses (.github/workflows via jdx/mise-action)
-# and what pins the versions scripts/validate.sh depends on.
+# and what pins the versions tools/validate.sh depends on.
 #
 # NOTE: yq here is mikefarah's Go yq, which is what tools/validate.sh needs. The
 # python jq-wrapper of the same name has different syntax and fails confusingly.
