@@ -35,7 +35,7 @@ variable "bootstrap_path" {
 
 variable "flux_kustomization_path" {
   type    = string
-  default = "../clusters/local/flux-system"
+  default = "../envs/local/flux-system"
 }
 
 variable "dns_hosts" {
@@ -82,7 +82,7 @@ variable "extra_port_mappings" {
 
 variable "cilium_helmrelease_path" {
   type    = string
-  default = "../infrastructure/lib/config/cilium/release-cilium.yaml"
+  default = "../apps/infra/cilium/release-cilium.yaml"
 }
 
 variable "metallb" {

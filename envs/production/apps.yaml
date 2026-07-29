@@ -1,0 +1,28 @@
+# No workloads here yet - deliberately.
+#
+# Before the envs/ rename this declared an `apps` Kustomization pointing at
+# ./apps/production, which was an empty placeholder overlay (`resources: []`), so
+# production has never actually deployed an app. Rather than keep a Kustomization
+# that reconciles nothing, the component list is left commented out: uncomment the
+# ones a real production env should carry.
+#
+# See envs/local/apps.yaml for the shape. Note that apps/apps/doom is a local toy
+# and apps/apps/sock-shop is driven by the chaos workflow, not by Flux.
+#
+# ---
+# apiVersion: kustomize.toolkit.fluxcd.io/v1
+# kind: Kustomization
+# metadata:
+#   name: litmus
+#   namespace: flux-system
+# spec:
+#   interval: 10m0s
+#   dependsOn:
+#     - name: infra-observability
+#   sourceRef:
+#     kind: GitRepository
+#     name: flux-system
+#   path: ./apps/apps/litmus
+#   prune: true
+#   wait: true
+#   timeout: 10m0s

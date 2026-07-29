@@ -1,0 +1,148 @@
+# Platform components - one Flux Kustomization per component under apps/infra.
+#
+# This replaces the former two-phase infra-controllers/infra-configs split. The
+# ordering that split encoded is now asserted per component with dependsOn, which
+# also means a single unhealthy component no longer holds the whole platform
+# non-ready (see the eventrouter note in AGENTS.md for why that used to bite).
+#
+# postBuild.substitute stays on every infra Kustomization because that is where it
+# was before. The variables themselves are vestigial - nothing under apps/infra
+# references them - but strict-mode envsubst is exactly what the
+# `kustomize.toolkit.fluxcd.io/substitute: disabled` patches in
+# apps/infra/knative/kustomization.yaml work around, so dropping it here would
+# quietly make those patches meaningless.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-sources
+  namespace: flux-system
+spec:
+  # decryption:
+  #   provider: sops
+  #   secretRef:
+  #     name: sops-gpg
+  interval: 10m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/infra/sources
+  prune: true
+  wait: true # every HelmRelease below resolves its chart through these
+  postBuild:
+    substitute:
+      gitops_branch: main
+      env: testing
+      aws_acc_id: "TODO"
+      # aws_region: eu-central-1
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-observability
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  dependsOn:
+    - name: infra-sources
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/infra/observability
+  prune: true
+  # kube-prometheus-stack owns the ServiceMonitor/PodMonitor CRDs that
+  # infra-cilium, litmus and monitoring need, so the wait is load-bearing.
+  wait: true
+  timeout: 10m0s
+  postBuild:
+    substitute:
+      gitops_branch: main
+      env: testing
+      aws_acc_id: "TODO"
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-istio
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  dependsOn:
+    - name: infra-sources
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/infra/istio
+  prune: true
+  wait: true # istiod has to exist before the ingress gateway chart installs
+  timeout: 10m0s
+  postBuild:
+    substitute:
+      gitops_branch: main
+      env: testing
+      aws_acc_id: "TODO"
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-istio-ingress
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  dependsOn:
+    - name: infra-istio
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/infra/istio-ingress
+  prune: true
+  postBuild:
+    substitute:
+      gitops_branch: main
+      env: testing
+      aws_acc_id: "TODO"
+---
+# Cilium is already installed by Terraform - there is no CNI at bootstrap, so Flux
+# cannot do it. Flux adopts that release here, which is also when the repo's real
+# hubble config (including its ServiceMonitors) finally takes effect. Hence the
+# dependency on infra-observability for the Prometheus CRDs.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-cilium
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  dependsOn:
+    - name: infra-observability
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/infra/cilium
+  prune: true
+  postBuild:
+    substitute:
+      gitops_branch: main
+      env: testing
+      aws_acc_id: "TODO"
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-knative
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  dependsOn:
+    - name: infra-sources
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/infra/knative
+  prune: true
+  wait: true # the operator has to be up before apps/apps/knative applies its CRs
+  timeout: 10m0s
+  postBuild:
+    substitute:
+      gitops_branch: main
+      env: testing
+      aws_acc_id: "TODO"

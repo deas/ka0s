@@ -160,7 +160,7 @@ resource "helm_release" "cilium" {
   version    = local.cilium_version # var.cilium_version
   namespace  = "kube-system"
   values     = [local.cilium_values]
-  # file("../infrastructure/lib/config/cilium/values-cilium.yaml")]
+  # file("../apps/infra/cilium/values-cilium.yaml")]
   # values     = [file("cilium-values.yaml")]
 }
 

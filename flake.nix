@@ -35,13 +35,13 @@
                    pkgs.grafana-loki
                    pkgs.kubectl
                    pkgs.istioctl
-                   # `scripts/validate.sh` needs both of these, and used to
+                   # `tools/validate.sh` needs both of these, and used to
                    # assume they were installed out of band (CI still gets them
                    # from .github/actions/tools). Note it wants mikefarah yq
                    # (yq-go), not the python `yq` wrapper - the syntax differs.
                    pkgs.kubeconform
                    pkgs.yq-go
-                   # `scripts/connect-chaos-infra.sh`. Note nixpkgs does not
+                   # `tools/connect-chaos-infra.sh`. Note nixpkgs does not
                    # stamp the version into the binary, so litmusctl's
                    # ChaosCenter compatibility check prints an empty version
                    # and an empty supported list. It is only a warning.

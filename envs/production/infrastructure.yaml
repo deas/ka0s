@@ -1,0 +1,71 @@
+# PRODUCTION IS ASPIRATIONAL AND UNTESTED. Only the `local` env is exercised.
+#
+# Before the envs/ rename this file pointed at `./infrastructure`, a directory with
+# no root kustomization.yaml - so the Kustomization could never reconcile at all.
+# The component paths below are env-independent and therefore at least resolvable,
+# but nothing here has ever run. Tracked in .scratch/ci-testing/.
+#
+# No postBuild.substitute on purpose: the variables in envs/local are placeholders
+# and a real production env should declare its own.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-sources
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/infra/sources
+  prune: true
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-observability
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  dependsOn:
+    - name: infra-sources
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/infra/observability
+  prune: true
+  wait: true
+  timeout: 10m0s
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-istio
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  dependsOn:
+    - name: infra-sources
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/infra/istio
+  prune: true
+  wait: true
+  timeout: 10m0s
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-istio-ingress
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  dependsOn:
+    - name: infra-istio
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/infra/istio-ingress
+  prune: true

@@ -12,7 +12,7 @@ See [main documentation](../README.md)
 | additional\_keys | n/a | `map(any)` | `{}` | no |
 | bootstrap\_path | Bootstrap path to yaml we apply before flux | `string` | `null` | no |
 | dns\_hosts | n/a | `map(string)` | `null` | no |
-| filename\_flux\_path | n/a | `string` | `"../simple/clusters/local/flux-system"` | no |
+| filename\_flux\_path | n/a | `string` | `"../envs/local/flux-system"` | no |
 | id\_rsa\_ro\_path | n/a | `string` | `null` | no |
 | id\_rsa\_ro\_pub\_path | n/a | `string` | `null` | no |
 | kind\_cluster\_name | Cluster name | `string` | `"ka0s"` | no |

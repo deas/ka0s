@@ -1,0 +1,79 @@
+# Workloads - one Flux Kustomization per component under apps/apps.
+#
+# postBuild.substitute is deliberately left OFF here (as it was on the former
+# aggregate `apps` Kustomization) so nothing has to fight the
+# `kustomize.toolkit.fluxcd.io/substitute: disabled` annotations that the knative
+# operator manifests need.
+#
+# apps/apps/sock-shop is intentionally absent: the scenario is applied and torn
+# down by experiments/sock-shop/experiment.yaml, not by Flux. Same for
+# apps/apps/loadtest, apps/apps/flux-system and apps/apps/podinfo, which are
+# dormant - see AGENTS.md.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: litmus
+  namespace: flux-system
+spec:
+  #decryption:
+  #  provider: sops
+  #  secretRef:
+  #    name: sops-gpg
+  interval: 10m0s
+  dependsOn:
+    - name: infra-observability # ServiceMonitor CRD for the chaos-exporter
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/apps/litmus
+  prune: true
+  wait: true
+  timeout: 10m0s
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: monitoring
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  dependsOn:
+    - name: infra-observability # PodMonitor/ServiceMonitor CRDs
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/apps/monitoring
+  prune: true
+  timeout: 5m0s
+---
+# The KnativeEventing CR - needs the operator from infra-knative to be up, which
+# is what that Kustomization's `wait: true` guarantees.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: knative-config
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  dependsOn:
+    - name: infra-knative
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/apps/knative
+  prune: true
+  timeout: 5m0s
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: doom
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/apps/doom
+  prune: true
+  timeout: 5m0s

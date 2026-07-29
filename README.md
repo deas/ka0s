@@ -63,7 +63,7 @@ should open it in your browser.
 Alternatively, you can bootstrap or even upgrade an existing cluster (be sure to have current kubecontext set properly). Also, make sure `flux --version` shows desired version.
 
 ```sh
-./scripts/flux-bootstrap.sh
+./tools/flux-bootstrap.sh
 ```
 
 ## Proxy / Custom CA support
@@ -71,7 +71,7 @@ We aim at supporting environments requiring a proxy (including custom CA certifi
 
 A proxy has to be introduced in various places. Many systems (including  `kind`) support configuration via environment variables, namely `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`.
 
-For `flux`, we ship a [`local-proxy`](./clusters/local-proxy/flux-system/kustomization.yaml) cluster adding that environment. Set this cluster in `tf/terraform.tfvars` to try it.
+For `flux`, we ship a [`local-proxy`](./envs/local-proxy/flux-system/kustomization.yaml) cluster adding that environment. Set this cluster in `tf/terraform.tfvars` to try it.
 
 For `litmus`, we only ship a runtime patch at the moment.
 
@@ -124,7 +124,7 @@ ChaosCenter generates that manifest per infrastructure with a server-side id and
 committed and Flux cannot own it. Bootstrap it once with:
 
 ```sh
-LITMUS_PASSWORD=... ./scripts/connect-chaos-infra.sh
+LITMUS_PASSWORD=... ./tools/connect-chaos-infra.sh
 ```
 
 `LITMUS_ENDPOINT` defaults to the metallb IP of `litmus-frontend-service`. It has to be reachable **both** from your
@@ -151,7 +151,7 @@ address will not do.
 - Move Knative to the 1.22.x operator - needs the kind node image on 1.34 first, see Known Issues
 - Replace the archived `eventrouter` - currently disabled
 - Bump `kube-prometheus-stack` (45.7.1), `loki` (4.8.0), `promtail` (6.9.3) and metallb (v0.13.7 in `tf/main.tf`) - all still on 2023 pins
-- `infrastructure/base/istio/release-jaeger.yaml` is pinned at 0.69.1 and is not referenced by any kustomization - either wire it up on a current chart or drop it
+- `apps/infra/istio/base/release-jaeger.yaml` is pinned at 0.69.1 and is not referenced by any kustomization - either wire it up on a current chart or drop it
 - `disk-fill` does not yet play with containerd?
 - Catchup `cron` scheduled sock-shop workflow
 - Introduce PrometheusRule Sock-Shop alerts
@@ -166,11 +166,11 @@ address will not do.
 - The Knative operator is held at **1.21.4**, not the newest 1.22.x: 1.22 hard-fails at startup with `kubernetes version "1.33.12" is not compatible, need at least "1.34.0-0"`. Bump it together with `kind_cluster_image` in `tf/variables.tf`.
 - `eventrouter` is currently **disabled**: `gcr.io/heptio-images/eventrouter` now answers 403 and the project is archived.
 - Litmus 3.x is ChaosCenter (control plane) only. There is no `SELF_AGENT` any more, so no chaos executes until a Chaos Infrastructure is connected - see above.
-- The chart's `CHAOS_GRAPH_QL_ENDPOINT` default assumes the release is named `chaos-litmus`; ours is `litmus`, so `apps/common/litmus/release.yaml` sets it explicitly. Without it every connected infrastructure CrashLoopBackOffs on `Failed to confirm agent ... no such host` while ChaosCenter still shows it registered. Note the odd spelling - envconfig splits the `GraphQL` acronym.
-- `litmusctl` ignores `$KUBECONFIG`; it uses the current context in `~/.kube/config` unless `--kubeconfig` is passed. `scripts/connect-chaos-infra.sh` always passes it.
+- The chart's `CHAOS_GRAPH_QL_ENDPOINT` default assumes the release is named `chaos-litmus`; ours is `litmus`, so `apps/apps/litmus/release.yaml` sets it explicitly. Without it every connected infrastructure CrashLoopBackOffs on `Failed to confirm agent ... no such host` while ChaosCenter still shows it registered. Note the odd spelling - envconfig splits the `GraphQL` acronym.
+- `litmusctl` ignores `$KUBECONFIG`; it uses the current context in `~/.kube/config` unless `--kubeconfig` is passed. `tools/connect-chaos-infra.sh` always passes it.
 - Terraform builds cilium's values with a **shallow** `merge`, so the `hubble` block it injects replaces the repo's hubble config wholesale. The Terraform-installed cilium therefore runs with hubble at chart defaults until Flux adopts the release.
 - Knative deployment straight from github deployment not possible
-- ~~knative challenging, should probably merge `kustomize.toolkit.fluxcd.io/substitute: disabled` via `kustomize`~~ (done - see `infrastructure/lib/knative/kustomization.yaml`). Other things still need tweaks to upstream yaml to play with GitOps "... configured" / Managed fields
+- ~~knative challenging, should probably merge `kustomize.toolkit.fluxcd.io/substitute: disabled` via `kustomize`~~ (done - see `apps/infra/knative/kustomization.yaml`). Other things still need tweaks to upstream yaml to play with GitOps "... configured" / Managed fields
 - Istio Ingress appears to have an image pulling issue, so it takes a while to come up
 - litmus `helm` release removal should remove default agent?
 

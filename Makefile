@@ -17,7 +17,7 @@ help:  ## Display this help
 
 .PHONY: gen-keys
 gen-keys: ## Generate ssh keys
-	./scripts/gen-keys.sh
+	./tools/gen-keys.sh
 
 .PHONY: gh-add-deploy-key
 gh-add-deploy-key: ## Add Deployment key to github
@@ -54,19 +54,19 @@ patch-litmus-proxy-env: ## Patch litmus proxy env
 
 .PHONY: create-locust-configmap
 create-locust-configmap: ## Create locust ConfigMap
-	@$(KUBECTL) -n loadtest create configmap locust --from-file=locustfile.py=./apps/common/loadtest/locustfile.py -o yaml --dry-run=client
+	@$(KUBECTL) -n loadtest create configmap locust --from-file=locustfile.py=./apps/apps/loadtest/locustfile.py -o yaml --dry-run=client
 
 .PHONY: create-dashboard-configmaps
 create-dashboard-configmaps: ## Create dashboard ConfigMaps
-#	$(KUBECTL) -n monitoring create configmap dashboards-istio --from-file=./infrastructure/lib/observability/dashboards/istio -o yaml --dry-run=client > ./infrastructure/lib/observability/configmap-dashboards-istio.yaml
-	$(KUBECTL) -n monitoring create configmap dashboards-sock-shop --from-file=./infrastructure/lib/observability/dashboards/sock-shop -o yaml --dry-run=client > ./infrastructure/lib/observability/configmap-dashboards-sock-shop.yaml
+#	$(KUBECTL) -n monitoring create configmap dashboards-istio --from-file=./apps/infra/observability/dashboards/istio -o yaml --dry-run=client > ./apps/infra/observability/configmap-dashboards-istio.yaml
+	$(KUBECTL) -n monitoring create configmap dashboards-sock-shop --from-file=./apps/infra/observability/dashboards/sock-shop -o yaml --dry-run=client > ./apps/infra/observability/configmap-dashboards-sock-shop.yaml
 	@echo
 	@echo "Make sure to add label for grafana sidecar"
 	@echo
 
 .PHONY: create-litmus-server-rbac-configmaps
 create-litmus-server-rbac-configmaps: ## Create litmus server rbac ConfigMaps
-	$(KUBECTL) -n litmus create configmap ka0s-manifests --from-file=./apps/common/litmus/manifests -o yaml --dry-run=client > ./apps/common/litmus/configmap-manifests.yaml
+	$(KUBECTL) -n litmus create configmap ka0s-manifests --from-file=./apps/apps/litmus/manifests -o yaml --dry-run=client > ./apps/apps/litmus/configmap-manifests.yaml
 
 LITMUS_VERSION=3.30.0
 LITMUS_CRDS_URL=https://raw.githubusercontent.com/litmuschaos/litmus/$(LITMUS_VERSION)/chaoscenter/manifests/litmus-portal-crds.yml
@@ -77,7 +77,7 @@ apply-litmus-crds: ## Apply litmus crds only. This is needed for litmusctl to de
 
 .PHONY: connect-chaos-infra
 connect-chaos-infra: ## Connect a Chaos Infrastructure (3.x execution plane). Needs LITMUS_PASSWORD.
-	./scripts/connect-chaos-infra.sh
+	./tools/connect-chaos-infra.sh
 
 
 .PHONY: workload-labels
@@ -87,7 +87,7 @@ workload-labels:
 
 .PHONY: apply-mesh-sock-shop
 apply-mesh-sock-shop: ## Apply istio meshed sock shop
-	kustomize build apps/common/$(APP_FLAVOR)-sock-shop | istioctl kube-inject -f - | $(KUBECTL) apply -f -
+	kustomize build apps/apps/sock-shop/flavours/$(APP_FLAVOR) | istioctl kube-inject -f - | $(KUBECTL) apply -f -
 
 # helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server
 .PHONY: install-metrics-server
@@ -119,4 +119,4 @@ lint: ## Lint
 
 PHONY: validate
 validate: ## Validate YAML
-	./scripts/validate.sh	
+	./tools/validate.sh	

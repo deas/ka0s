@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: istio-system
+# Shares the istio base with the live ../istio component - this variant only
+# swaps the two HelmReleases for raw manifests (see the helm-403 note in AGENTS.md).
+resources:
+  - ../istio/base
+  - manifest-istio-base.yaml
+  - manifest-istiod.yaml

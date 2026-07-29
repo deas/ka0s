@@ -1,0 +1,16 @@
+# Pinned tools, installed with `mise` (make install-tools). Same pins as the
+# sibling argocd-conductr repo so the two repos behave identically in CI.
+#
+# The nix flake (flake.nix + direnv) is the richer path and additionally provides
+# flux, istioctl, litmusctl, babashka and grafana-loki, which mise has no
+# equivalents for. mise is what CI uses (.github/workflows via jdx/mise-action)
+# and what pins the versions scripts/validate.sh depends on.
+#
+# NOTE: yq here is mikefarah's Go yq, which is what tools/validate.sh needs. The
+# python jq-wrapper of the same name has different syntax and fails confusingly.
+opentofu    1.9.0
+tflint      0.53.0
+kubeconform 0.6.7
+kustomize   5.4.3
+yq          4.44.3
+helm        3.15.4

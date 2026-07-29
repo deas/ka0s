@@ -27,7 +27,7 @@ spec:
         - name: appNamespace
           value: "sock-shop"
         # Keep in step with experiment.yaml and the ChaosCenter version in
-        # apps/common/litmus/release.yaml.
+        # apps/apps/litmus/release.yaml.
         - name: litmusVersion
           value: "3.30.0"
     templates:
