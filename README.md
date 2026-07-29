@@ -277,7 +277,12 @@ There are also `TODO` tags in the code - they carry context.
   `.scratch/tooling-dx/05-collapse-kubectl-providers.md`.
 - Knative deployment straight from a github release is not possible; upstream yaml still
   needs tweaks to play with GitOps "... configured" / managed fields.
-- Istio Ingress appears to have an image pulling issue, so it takes a while to come up.
+- ~~Istio Ingress appears to have an image pulling issue, so it takes a while to come up.~~
+  It was not the images, and it never came up. `kube_proxy_mode = "none"` plus cilium's
+  default `kubeProxyReplacement: false` meant nothing implemented Services for
+  host-network traffic, so the apiserver could not reach the `istiod` sidecar-injector
+  webhook and the `istio-ingress` ReplicaSet sat at 0 replicas retrying `FailedCreate`.
+  Fixed by enabling `kubeProxyReplacement` in `apps/infra/cilium/release-cilium.yaml`.
 - litmus `helm` release removal should remove the default agent?
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
