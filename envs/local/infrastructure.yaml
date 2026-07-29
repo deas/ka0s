@@ -124,6 +124,8 @@ spec:
       gitops_branch: main
       env: testing
       aws_acc_id: "TODO"
+      # Consumed by apps/infra/cilium/release-cilium.yaml - see the comment there.
+      cluster_name: ka0s
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization

@@ -18,6 +18,34 @@ spec:
     remediation:
       retries: 3
   values:
+    # REQUIRED, not optional - and required *here*, not only in tf/main.tf.
+    #
+    # kube-proxy is disabled whenever cilium is the CNI (kube_proxy_mode = "none" in
+    # tf/main.tf), so the only thing that programs the 10.96.0.1 kubernetes ClusterIP
+    # is cilium itself. An agent that has to reach the apiserver *through* that
+    # ClusterIP in order to start therefore deadlocks:
+    #
+    #   Establishing connection to apiserver ipAddr=https://10.96.0.1:443   <- hangs
+    #
+    # Terraform injects these at bootstrap because no CNI exists yet. They must also
+    # live here, because when Flux adopts the Terraform-installed release it upgrades
+    # with *these* values - and without them the running agent restarts into exactly
+    # that deadlock, taking the whole CNI down with it. Everything needing a new pod
+    # sandbox then fails (see the local-path/mongodb/litmus cascade in
+    # .scratch/networking/05-flux-adoption-drops-k8sservicehost.md).
+    #
+    # ${cluster_name} is supplied per env by postBuild.substitute in
+    # envs/<env>/infrastructure.yaml. Flux runs envsubst in strict mode, so a missing
+    # value fails loudly instead of silently dropping the key again. Terraform's
+    # shallow merge overrides both keys with concrete values at bootstrap, since it
+    # cannot envsubst.
+    #
+    # The container name resolves through docker's embedded DNS - the agent is
+    # hostNetwork, so it uses the node's resolver. Single-node only, which is all
+    # tf/ creates.
+    k8sServiceHost: ${cluster_name}-control-plane
+    k8sServicePort: 6443
+
     # rbac:
     #   create: false
     # serviceAccounts:
