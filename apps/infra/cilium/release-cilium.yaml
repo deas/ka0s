@@ -58,6 +58,25 @@ spec:
     k8sServiceHost: ${cluster_name}-control-plane
     k8sServicePort: 6443
 
+    # Also required, for the same reason: tf/main.tf sets kube_proxy_mode = "none", so
+    # kube-proxy is not merely bypassed, it is absent. The chart default for this is
+    # false, which left *nothing* implementing Services for host-network traffic.
+    #
+    # Pod-to-pod ClusterIP still worked (cilium does per-endpoint LB regardless), which
+    # is why this hid for so long. What broke is anything calling a Service from the
+    # host netns - most visibly the apiserver invoking an admission webhook:
+    #
+    #   Error creating: Internal error occurred: failed calling webhook
+    #   "object.sidecar-injector.istio.io": Post
+    #   "https://istiod.istio-system.svc:443/inject?timeout=10s": context deadline exceeded
+    #
+    # which left istio-ingress permanently at 0/1 replicas. That symptom is what the
+    # README used to describe as "Istio Ingress appears to have an image pulling issue,
+    # so it takes a while to come up" - it was never the images.
+    #
+    # Requires k8sServiceHost/k8sServicePort above to be set, which they now are.
+    kubeProxyReplacement: true
+
     # rbac:
     #   create: false
     # serviceAccounts:
