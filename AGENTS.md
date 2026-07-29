@@ -104,6 +104,17 @@ Alternative, against an already-current kubecontext: `./tools/flux-bootstrap.sh`
    container otherwise hangs on `dial tcp 10.96.0.1:443: i/o timeout`. It points at
    `<cluster>-control-plane`, which resolves through docker's embedded DNS —
    single-node only, which is all this module creates.
+
+   **Those two keys also live in the HelmRelease**, as
+   `k8sServiceHost: ${cluster_name}-control-plane` with `cluster_name` supplied by
+   `postBuild.substitute` in `envs/<env>/infrastructure.yaml`. That is not
+   belt-and-braces: kube-proxy stays disabled for the cluster's whole life, so the
+   ClusterIP is only ever programmed *by cilium*. When Flux adopts the release it
+   upgrades with the repo's values, and without these keys the restarting agent
+   deadlocks trying to reach the apiserver through the ClusterIP its own absence
+   unprogrammed — killing the CNI and, four layers downstream, litmus. A new env must
+   add its own `cluster_name`. See
+   `.scratch/networking/05-flux-adoption-drops-k8sservicehost.md`.
 3. metallb + optional coredns patching, via `github.com/deas/terraform-modules`.
 4. `module.flux` — applies `var.flux_kustomization_path` (default
    `../envs/local/flux-system`).
