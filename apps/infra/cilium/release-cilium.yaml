@@ -17,6 +17,18 @@ spec:
   install:
     remediation:
       retries: 3
+  # Flux *adopting* the Terraform-installed release is an upgrade, not an install, so
+  # install.remediation above never applies to the most dangerous transition this
+  # release has. Without an upgrade block a failed adoption stalls permanently
+  # (`RetriesExceeded`) and leaves the agent broken - which means no CNI, which means
+  # no new pod sandboxes anywhere, which needs a human. Rolling back instead restores
+  # the last working release (Terraform's, which carries concrete k8sServiceHost
+  # values) and keeps the cluster alive while the failure is investigated.
+  upgrade:
+    remediation:
+      retries: 3
+      remediateLastFailure: true
+      strategy: rollback
   values:
     # REQUIRED, not optional - and required *here*, not only in tf/main.tf.
     #
