@@ -137,6 +137,8 @@ module "metallb" {
   # source           = "../../terraform-modules/metallb"
   install_manifest = data.http.metallb_native[0].response_body
   config_manifest  = module.metallb_config[0].manifest
+  # No providers block: this module requires alekc/kubectl and picks up the root's
+  # default alekc config by type. See versions.tf for why there are two kubectls.
 }
 
 # Be careful with this module. It will patch coredns configmap ;)
@@ -146,9 +148,7 @@ module "coredns" {
   source = "github.com/deas/terraform-modules//coredns?ref=main"
   hosts  = var.dns_hosts
   count  = var.dns_hosts != null ? 1 : 0
-  providers = {
-    kubectl = kubectl
-  }
+  # No providers block - inherits the root's alekc/kubectl config by type.
 }
 
 # Bare minimum to get CNI up here (Won't work via flux)

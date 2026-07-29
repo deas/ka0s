@@ -12,8 +12,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
-      - name: Setup tools
-        uses: ./.github/actions/tools
+        uses: actions/checkout@v4
+      # tools/validate.sh needs kubeconform, kustomize and mikefarah yq. mise
+      # pins all three via .tool-versions; .github/actions/tools is the older
+      # self-contained path, kept as a fallback.
+      - uses: jdx/mise-action@v2
+        with:
+          install: true
+          experimental: true
       - name: Validate manifests
         run: ./tools/validate.sh

@@ -24,7 +24,10 @@
                 {
                   # https://devenv.sh/reference/options/
                   packages = [
-                   pkgs.terraform
+                   # OpenTofu, not terraform - `tf/` is driven with `tofu` and the
+                   # pin lives in .tool-versions. Keep the two in step on bumps.
+                   pkgs.opentofu
+                   pkgs.tflint
                    pkgs.fluxcd
                    pkgs.kubernetes-helm
                    pkgs.kustomize

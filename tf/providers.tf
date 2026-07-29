@@ -31,8 +31,19 @@ provider "kubectl" {
   load_config_file       = local.load_config_file
 }
 
+# Same connection, different provider. See the required_providers comment in
+# versions.tf for why there are two.
+provider "kubectlalekc" {
+  host                   = local.host
+  client_certificate     = local.client_certificate
+  client_key             = local.client_key
+  cluster_ca_certificate = local.cluster_ca_certificate
+  load_config_file       = local.load_config_file
+}
+
 provider "helm" {
-  kubernetes {
+  # helm provider v3 turned the nested `kubernetes` block into an attribute
+  kubernetes = {
     # config_path = kind_cluster.default.kubeconfig
     host                   = local.host
     client_certificate     = local.client_certificate
