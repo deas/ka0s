@@ -44,7 +44,7 @@ spec:
     # with *these* values - and without them the running agent restarts into exactly
     # that deadlock, taking the whole CNI down with it. Everything needing a new pod
     # sandbox then fails (see the local-path/mongodb/litmus cascade in
-    # .scratch/networking/05-flux-adoption-drops-k8sservicehost.md).
+    # docs/plans/networking/issues/05-flux-adoption-drops-k8sservicehost.md).
     #
     # ${cluster_name} is supplied per env by postBuild.substitute in
     # envs/<env>/infrastructure.yaml. Flux runs envsubst in strict mode, so a missing

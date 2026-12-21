@@ -16,4 +16,4 @@ There is deliberately **no `kustomization.yaml`** here, which means:
   used to be a standing false failure.
 
 Either wire podinfo up properly or delete the directory — tracked in
-`.scratch/tooling-dx/`.
+`docs/plans/tooling-dx/`.

@@ -234,15 +234,16 @@ has been rotated** (`{"error":"default password not updated"}`). See
 
 ## TODO
 
-Tracked work lives in [`.scratch/`](./.scratch) as markdown, one file per ticket - no
-external tracker. See [docs/agents/issue-tracker.md](./docs/agents/issue-tracker.md) for
+Tracked work lives in [`docs/plans/`](./docs/plans) as markdown, one Ticket per file, with
+the Backlog in [`docs/TODO.md`](./docs/TODO.md) - no external tracker. See [docs/agents/issue-tracker.md](./docs/agents/issue-tracker.md) for
 the conventions.
 
-Themes: [`chaos-hub`](./.scratch/chaos-hub),
-[`chaos-execution`](./.scratch/chaos-execution), [`sock-shop`](./.scratch/sock-shop),
-[`observability`](./.scratch/observability), [`knative`](./.scratch/knative),
-[`networking`](./.scratch/networking), [`tooling-dx`](./.scratch/tooling-dx),
-[`ci-testing`](./.scratch/ci-testing), [`secrets`](./.scratch/secrets).
+Themes: [`chaos-hub`](./docs/plans/chaos-hub),
+[`chaos-execution`](./docs/plans/chaos-execution), [`sock-shop`](./docs/plans/sock-shop),
+[`observability`](./docs/plans/observability), [`knative`](./docs/plans/knative),
+[`networking`](./docs/plans/networking), [`tooling-dx`](./docs/plans/tooling-dx),
+[`ci-testing`](./docs/plans/ci-testing), [`secrets`](./docs/plans/secrets),
+[`sibling-alignment`](./docs/plans/sibling-alignment).
 
 There are also `TODO` tags in the code - they carry context.
 
@@ -274,7 +275,7 @@ There are also `TODO` tags in the code - they carry context.
   therefore runs with hubble at chart defaults until Flux adopts the release.
 - `tf/` declares **two** kubectl providers (`gavinbunney` and `alekc`) because the
   upstream `deas/terraform-modules`, pinned at `?ref=main`, disagrees with itself. See
-  `.scratch/tooling-dx/05-collapse-kubectl-providers.md`.
+  `docs/plans/tooling-dx/issues/05-collapse-kubectl-providers.md`.
 - Knative deployment straight from a github release is not possible; upstream yaml still
   needs tweaks to play with GitOps "... configured" / managed fields.
 - ~~Istio Ingress appears to have an image pulling issue, so it takes a while to come up.~~

@@ -3,7 +3,7 @@
 # Before the envs/ rename this file pointed at `./infrastructure`, a directory with
 # no root kustomization.yaml - so the Kustomization could never reconcile at all.
 # The component paths below are env-independent and therefore at least resolvable,
-# but nothing here has ever run. Tracked in .scratch/ci-testing/.
+# but nothing here has ever run. Tracked in docs/plans/ci-testing/.
 #
 # No postBuild.substitute on purpose: the variables in envs/local are placeholders
 # and a real production env should declare its own.

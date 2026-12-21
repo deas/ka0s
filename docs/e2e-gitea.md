@@ -1,7 +1,7 @@
 # Testing a change end to end, without a reachable remote
 
 There is no CI job that actually reconciles this repo (see
-`.scratch/ci-testing/02-stale-e2e-workflow.md`), and `flux bootstrap` needs a git
+`docs/plans/ci-testing/issues/02-stale-e2e-workflow.md`), and `flux bootstrap` needs a git
 remote it can reach. To exercise the real `GitRepository → Kustomization →
 HelmRelease` path without pushing anywhere public, run a Gitea **inside** the test
 cluster and point Flux at it.
@@ -65,4 +65,4 @@ local port for the forward.
 
 The sibling argocd-conductr repo keeps a permanent in-cluster Gitea as a component
 plus a scripted end-to-end pass (`tools/gitea-sync-demo.sh`). Doing the same here
-would turn this procedure into a make target — tracked in `.scratch/ci-testing/`.
+would turn this procedure into a make target — tracked in `docs/plans/ci-testing/`.

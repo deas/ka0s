@@ -75,5 +75,5 @@ dev scratch — ChaosCenter never reads that directory.
 
 - [chaos-infrastructure.md](./chaos-infrastructure.md) — nothing runs until an
   execution plane is connected
-- `.scratch/chaos-hub/` — open work, including adding the hub during setup and the
+- `docs/plans/chaos-hub/` — open work, including adding the hub during setup and the
   `experiment_cron.yaml` drift

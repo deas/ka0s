@@ -12,7 +12,18 @@ a handful of shell scripts. The repo also **acts as a LitmusChaos ChaosHub**
 Derived from [flux-conductr](https://github.com/deas/flux-conductr). The layout and
 workflow follow the sibling [argocd-conductr](https://github.com/deas/argocd-conductr)
 repo, which is the same idea on Argo CD; the `envs/` + `apps/infra` + `apps/apps` shape
-and the `.scratch/` tracker come from there.
+and the `docs/plans/` tracker come from there.
+
+What "aligned with the siblings" means is fixed by `flux-conductr`'s ADR 0001 and
+applies here: a shared language ([CONTEXT.md](CONTEXT.md)), a Baseline of the same
+shape, and Shared Components pinned to the same exact versions; not shared code.
+`flux-conductr` is the reference for GitOps mechanics, `argocd-conductr` where it has
+no answer. Decisions that differ on purpose are ADRs in [docs/adr/](docs/adr/).
+
+**Versions:** latest stable release, exact pin, everywhere (charts, `.tool-versions`,
+kind node image, Flux). Shared Components carry the siblings' exact version; a bump in
+one repo files a Ticket in the others. ka0s is the reference for litmus. Upgrades are a
+human's call, not automated.
 
 State is changed **declaratively**: edit manifests, commit, let Flux reconcile. Do not
 `kubectl apply` to mutate cluster state except during initial bootstrap, or where a
@@ -114,7 +125,7 @@ Alternative, against an already-current kubecontext: `./tools/flux-bootstrap.sh`
    deadlocks trying to reach the apiserver through the ClusterIP its own absence
    unprogrammed — killing the CNI and, four layers downstream, litmus. A new env must
    add its own `cluster_name`. See
-   `.scratch/networking/05-flux-adoption-drops-k8sservicehost.md`.
+   `docs/plans/networking/issues/05-flux-adoption-drops-k8sservicehost.md`.
 3. metallb + optional coredns patching, via `github.com/deas/terraform-modules`.
 4. `module.flux` — applies `var.flux_kustomization_path` (default
    `../envs/local/flux-system`).
@@ -156,7 +167,7 @@ Kept in-tree but commented out of their kustomizations, each with the reason inl
 
 | Component | Where | Why |
 |---|---|---|
-| eventrouter (+ its PodMonitor) | `apps/infra/observability`, `apps/apps/monitoring` | `gcr.io/heptio-images/eventrouter:latest` 403s — Heptio's registry is gone and the project is archived. Needs a replacement, not a retag. Tracked in `.scratch/observability/`. |
+| eventrouter (+ its PodMonitor) | `apps/infra/observability`, `apps/apps/monitoring` | `gcr.io/heptio-images/eventrouter:latest` 403s — Heptio's registry is gone and the project is archived. Needs a replacement, not a retag. Tracked in `docs/plans/observability/`. |
 
 Since ordering is per-component, one ImagePullBackOff now holds only its own
 Kustomization non-ready instead of all of infra plus everything downstream.
@@ -164,7 +175,7 @@ Kustomization non-ready instead of all of infra plus everything downstream.
 **Do not jump Knative to 1.22.x** without also raising `kind_cluster_image`: the 1.22
 operator refuses to start with `kubernetes version "1.33.12" is not compatible, need at
 least "1.34.0-0"`. Re-check the `substitute: disabled` patch list with
-`grep -n '\$' operator-*.yaml` on every bump. Tracked in `.scratch/knative/`.
+`grep -n '\$' operator-*.yaml` on every bump. Tracked in `docs/plans/knative/`.
 
 ## The Litmus execution plane is not GitOps-managed
 
@@ -221,7 +232,7 @@ add it manually.
 - `pr.yml` (PRs + push to main): `make fmt` and `make lint` — the OpenTofu gates.
 - `test.yaml`: `./tools/validate.sh`.
 - `e2e.yaml`: stale/inherited from upstream — it reconciles HelmReleases that do not
-  exist here. Tracked in `.scratch/ci-testing/`.
+  exist here. Tracked in `docs/plans/ci-testing/`.
 
 Tools are provisioned with `jdx/mise-action`, so CI and localhost resolve the same
 binaries. `tools/gh-disable-workflows.sh` disables `e2e` and `test`; the README
@@ -253,7 +264,7 @@ kind node image. Dropping below that breaks the whole stack, not just Flux.
 matches provider *source*, not schema compatibility, so both are declared and
 coredns/metallb inherit the alekc config implicitly by type — an explicit
 `providers = {}` mapping cannot substitute across provider types. Tracked in
-`.scratch/tooling-dx/05-collapse-kubectl-providers.md`.
+`docs/plans/tooling-dx/issues/05-collapse-kubectl-providers.md`.
 
 ## Proxy / custom CA support
 
@@ -289,7 +300,8 @@ password-rotation note in [docs/chaos-infrastructure.md](docs/chaos-infrastructu
   references them.
 - Experiments needing `/var/run/docker.sock` do not work on containerd (`disk-fill` is
   commented out of the sock-shop workflow for this reason).
-- Open work is in `.scratch/` (below) and as `TODO` comments in-tree.
+- Open work is in `docs/plans/` and `docs/TODO.md` (below) and as `TODO` comments
+  in-tree.
 
 ## Coding principles
 
@@ -319,18 +331,19 @@ When writing code, you MUST follow these principles:
 
 ### Issue tracker
 
-Issues and specs live as markdown files under `.scratch/<feature-slug>/` in this repo —
-no external tracker. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
+Plans and Tickets live under `docs/plans/<slug>/` (`spec.md` + `issues/NN-<slug>.md`), the
+Backlog in `docs/TODO.md` — no external tracker. See
+[docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
 
 Current themes: `chaos-hub`, `chaos-execution`, `sock-shop`, `observability`, `knative`,
-`networking`, `tooling-dx`, `ci-testing`, `secrets`.
+`networking`, `tooling-dx`, `ci-testing`, `secrets`, `sibling-alignment`.
 
 ### Triage labels
 
-The five canonical triage roles, using default label strings, recorded on a `Status:`
-line in each issue file. See [docs/agents/triage-labels.md](docs/agents/triage-labels.md).
+Values of a Ticket's `Status:` line, plus `claimed @<name>` and `done`. See
+[docs/agents/triage-labels.md](docs/agents/triage-labels.md).
 
 ### Domain docs
 
-Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. Neither exists yet; they
-are created lazily. See [docs/agents/domain.md](docs/agents/domain.md).
+Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. Use the glossary's terms;
+"Experiment" means a Litmus chaos experiment here, and the siblings' sense is "Trial". See [docs/agents/domain.md](docs/agents/domain.md).

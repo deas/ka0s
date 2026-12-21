@@ -74,4 +74,4 @@ curl -s -X POST "$LITMUS_ENDPOINT/auth/update/password" -H "Authorization: Beare
 - [chaoshub.md](./chaoshub.md) — the hub layout ChaosCenter reads
 - `make apply-litmus-crds` — applies the portal CRDs only, which `litmusctl` needs
   before it can deploy
-- `.scratch/chaos-hub/` — open work on the hub side
+- `docs/plans/chaos-hub/` — open work on the hub side

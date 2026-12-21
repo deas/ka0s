@@ -33,7 +33,8 @@ Patching the live `GitRepository` URL reverts within a minute; change it in git.
 - `tools/` — Bash helpers. `tf/` — the OpenTofu module (cluster-lifecycle engine).
 - `docs/` — `chaos-infrastructure.md`, `chaoshub.md`, `e2e-gitea.md`, `litmus-api.md`,
   `agents/`.
-- `.scratch/<theme>/issues/NN-*.md` — the issue tracker. No external tracker.
+- `docs/plans/<theme>/issues/NN-*.md` — Tickets; `docs/TODO.md` — the Backlog. No
+  external tracker.
 
 ## Front door
 
