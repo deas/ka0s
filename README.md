@@ -39,7 +39,7 @@ Argo CD instead of Flux.
 ### Non Goals
 
 - Multi-cluster and stage promotion. The sibling argocd-conductr covers that ground
-  (Kargo, `stage/cluster-*` branches); here `production` is aspirational.
+  (Kargo, `stage/cluster-*` branches); ka0s is one cluster with no stages.
 - Being a general-purpose platform repo. Components with no chaos relationship are
   opt-in, and some are dormant.
 
@@ -153,11 +153,9 @@ current kubecontext set properly, and check `flux --version`):
 ./tools/flux-bootstrap.sh
 ```
 
-You may also want to disable github actions to start, and optionally generate ssh
-deployment keys and add the public key to your repo:
+Optionally generate ssh deployment keys and add the public key to your repo:
 
 ```sh
-./tools/gh-disable-workflows.sh
 make gen-keys
 make gh-add-deploy-key
 ```

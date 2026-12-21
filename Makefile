@@ -10,7 +10,6 @@ PATCH_LITMUS_SERVER_PROXY=assets/patch-litmus-server-proxy.yaml
 APP_FLAVOR=weak
 
 # Which env under envs/ to bring up. `local` (default) or `local-proxy`.
-# production is aspirational - see envs/production/.
 ENV ?= local
 
 # The `local` env stays on the default tofu workspace so pre-existing state keeps

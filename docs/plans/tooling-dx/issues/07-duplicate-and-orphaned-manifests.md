@@ -15,3 +15,10 @@ rename:
 
 Both are harmless but confusing. Confirm with a `kustomize build` diff before
 deleting.
+
+## Comments
+
+2026-12-22: Narrowed. The duplicate `apps/infra/istio/namespace.yaml` was deleted in
+sibling-alignment 03 (`kustomize build apps/infra/istio` unchanged). Only
+`flavours/resilient/db.yaml` is left, and it belongs with chaos-hub 05, which is
+about what the resilient flavour should actually be.

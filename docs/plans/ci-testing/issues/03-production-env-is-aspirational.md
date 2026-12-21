@@ -1,6 +1,6 @@
 # envs/production has never run
 
-Status: needs-triage
+Status: done
 Blocked by: none
 
 `envs/production/` is aspirational. Before the layout rename its
@@ -14,3 +14,7 @@ commented stub - resolvable, still untested. Only `local` is exercised.
 Deciding what production means here (a second kind cluster? a real one? promotion
 between them, the way argocd-conductr uses Kargo and `stage/cluster-*` branches?)
 is the actual open question.
+
+## Comments
+
+2026-12-22: `envs/production` deleted in sibling-alignment 03: ka0s is one cluster with no stages. Git history keeps it.

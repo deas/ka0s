@@ -5,5 +5,3 @@ namespace: doom
 resources:
   - namespace.yaml
 #  - release-doom.yaml
-#patchesStrategicMerge:
-#  - podinfo-values.yaml

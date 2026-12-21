@@ -20,7 +20,7 @@ Patching the live `GitRepository` URL reverts within a minute; change it in git.
 
 - `envs/<env>/` — Flux entrypoint, **bootstrap manifests only**. `infrastructure.yaml`
   and `apps.yaml` hold one Flux `Kustomization` per component with `dependsOn`.
-  Envs: `local` (default), `local-proxy`, `production` (aspirational).
+  Envs: `local` (default), `local-proxy`.
 - `apps/infra/<component>/` — platform components (`sources`, `observability`, `istio`,
   `istio-ingress`, `knative`, `cilium`, …). One dir per component; an `envs/<class>/`
   overlay only where it actually varies per cluster.

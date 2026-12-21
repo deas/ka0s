@@ -39,18 +39,17 @@ manifest provably cannot be committed (the Litmus execution plane — see below)
   `postBuild.substitute` variables.
 
   Envs: `local` (default), `local-proxy` (adds `HTTPS_PROXY`/`NO_PROXY` + a `ca-certs`
-  ConfigMap mount into the flux controllers), `production` (aspirational — it now names
-  resolvable paths but has never run).
+  ConfigMap mount into the flux controllers). There is no `production`: ka0s is one
+  cluster with no stages.
 
-- `apps/infra/<component>/` — platform components: `sources`, `observability`, `istio`
-  (with a `base/` shared with the `-helm-403` variant), `istio-ingress`, `knative`,
-  `cilium`, `ww-gitops`. One directory per component, no `base|lib|common|local` tiers.
+- `apps/infra/<component>/` — platform components: `sources`, `observability`, `istio`,
+  `istio-ingress`, `knative`, `cilium`. One directory per component, no `base|lib|common|local` tiers.
   A component gets an `envs/<class>/` overlay only when it actually varies per cluster —
   none currently do.
 
 - `apps/apps/<app>/` — workloads: `litmus`, `monitoring`, `knative`, `doom`, and
-  `sock-shop` as `base/` + `flavours/{weak,resilient}/`. Dormant: `loadtest`,
-  `flux-system`, `podinfo`.
+  `sock-shop` as `base/` + `flavours/{weak,resilient}/`. Dormant: `loadtest` (becomes
+  Core in sibling-alignment 13).
 
 - `experiments/`, `faults/` — the ChaosHub. **The directory names are the contract**;
   do not restructure them. See [docs/chaoshub.md](docs/chaoshub.md).
@@ -227,12 +226,10 @@ add it manually.
 
 - `pr.yml` (PRs + push to main): `make fmt` and `make lint` — the OpenTofu gates.
 - `test.yaml`: `./tools/validate.sh`.
-- `e2e.yaml`: stale/inherited from upstream — it reconciles HelmReleases that do not
-  exist here. Tracked in `docs/plans/ci-testing/`.
 
 Tools are provisioned with `jdx/mise-action`, so CI and localhost resolve the same
-binaries. `tools/gh-disable-workflows.sh` disables `e2e` and `test`; the README
-suggests doing this on a fresh fork.
+binaries. The live Baseline check (`make test`, sibling-alignment 04) will need a cluster
+and run locally, as in the siblings.
 
 ## Tooling & environment
 
@@ -289,12 +286,8 @@ password-rotation note in [docs/chaos-infrastructure.md](docs/chaos-infrastructu
 
 ## Known rough edges
 
-- `apps/infra/istio-helm-403/` and `istio-ingress-helm-403/` are raw-manifest
-  workarounds for a 403 from the Istio Helm repo; the live path is `apps/infra/istio` +
-  `apps/infra/istio-ingress`. Both share `apps/infra/istio/base`.
-- `apps/infra/knative-istio/`, `apps/infra/ww-gitops/`, `apps/apps/loadtest/`,
-  `apps/apps/flux-system/` and `apps/apps/podinfo/` are dormant — no `envs/*` entry
-  references them.
+- `apps/apps/loadtest/` is dormant — no `envs/*` entry references it yet
+  (sibling-alignment 13).
 - Experiments needing `/var/run/docker.sock` do not work on containerd (`disk-fill` is
   commented out of the sock-shop workflow for this reason).
 - Open work is in `docs/plans/` and `docs/TODO.md` (below) and as `TODO` comments

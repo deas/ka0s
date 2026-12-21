@@ -6,9 +6,8 @@
 # operator manifests need.
 #
 # apps/apps/sock-shop is intentionally absent: the scenario is applied and torn
-# down by experiments/sock-shop/experiment.yaml, not by Flux. Same for
-# apps/apps/loadtest, apps/apps/flux-system and apps/apps/podinfo, which are
-# dormant - see AGENTS.md.
+# down by experiments/sock-shop/experiment.yaml, not by Flux. apps/apps/loadtest
+# is dormant until it becomes Core (docs/plans/sibling-alignment/issues/13).
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
