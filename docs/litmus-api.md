@@ -1,10 +1,9 @@
 # Litmus Portal API scratch
 
 Raw `curl` equivalents for the Litmus Portal REST/GraphQL API, plus assorted
-container/runner one-liners. These are the imperative counterpart to the babashka
-client in [`src/ka0s`](../src/ka0s) (`ka0s.command`, `ka0s.config`) - which has no
-`bb.edn`/`deps.edn` and no build wiring, so treat both as a scratch client rather
-than a shipped component.
+container/runner one-liners. Scratch notes, not a shipped component; the connect Job
+(sibling-alignment 10) will be the first real API client. The babashka client that
+used to sit in `src/` was deleted - git history has it.
 
 Was `scratch.md` at the repo root.
 

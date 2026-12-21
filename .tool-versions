@@ -1,16 +1,19 @@
-# Pinned tools, installed with `mise` (make install-tools). Same pins as the
-# sibling argocd-conductr repo so the two repos behave identically in CI.
-#
-# The nix flake (flake.nix + direnv) is the richer path and additionally provides
-# flux, istioctl, litmusctl, babashka and grafana-loki, which mise has no
-# equivalents for. mise is what CI uses (.github/workflows via jdx/mise-action)
-# and what pins the versions tools/validate.sh depends on.
+# Pinned tools, installed with `mise` (make install-tools). mise is the only tool
+# manager, locally and in CI (jdx/mise-action). Shared tools carry flux-conductr's
+# exact pins; bump them there first (see the version policy in AGENTS.md).
 #
 # NOTE: yq here is mikefarah's Go yq, which is what tools/validate.sh needs. The
 # python jq-wrapper of the same name has different syntax and fails confusingly.
-opentofu    1.9.0
-tflint      0.53.0
-kubeconform 0.6.7
-kustomize   5.4.3
-yq          4.44.3
-helm        3.15.4
+sops            3.13.3
+tflint          0.66.0
+opentofu        1.13.12
+flux2           2.10.2
+kubeconform     0.8.0
+kustomize       5.8.3
+yq              4.55.1
+helm            4.3.3
+go              1.27.5
+kubectl         1.36.8
+gh              2.108.0
+# ka0s-only: istioctl follows ka0s's Istio (apps/infra/istio/release-istiod.yaml).
+istioctl        1.30.3

@@ -38,7 +38,13 @@ LITMUS_INFRA="${LITMUS_INFRA:-ka0s-local-infra}"
 LITMUS_NAMESPACE="${LITMUS_NAMESPACE:-litmus}"
 LITMUSCONFIG="${LITMUSCONFIG:-$HOME/.litmusconfig}"
 
-command -v litmusctl >/dev/null || { echo "ERROR: litmusctl not on PATH (it is in flake.nix)"; exit 1; }
+# litmusctl is not in .tool-versions: its releases ship no binaries mise can fetch.
+# This script goes when the connect Job lands (docs/plans/sibling-alignment/issues/10).
+command -v litmusctl >/dev/null || {
+  echo "ERROR: litmusctl not on PATH. Download it from" >&2
+  echo "  https://litmusctl-production-bucket.s3.amazonaws.com/litmusctl-<os>-<arch>-<version>.tar.gz" >&2
+  exit 1
+}
 
 if [ -z "${LITMUS_ENDPOINT:-}" ]; then
   # metallb hands the frontend service an external IP; that is the one address

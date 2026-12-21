@@ -16,8 +16,6 @@ bin/
 .idea/
 .vscode/
 ignore/
-.direnv/
-.devenv/
 scratch/
 target/
 plugin-cache/

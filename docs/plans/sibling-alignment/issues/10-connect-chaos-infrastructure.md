@@ -15,5 +15,5 @@ is connected, and the ChaosHub lists this repo's Experiments.
 
 - [ ] Fresh `make cluster-up`, then `make test` passes including both new assertions
 - [ ] Deleting the subscriber, then a reconcile, reconnects it
-- [ ] `make connect-chaos-infra` and `LITMUS_PASSWORD` are gone; a make target prints the generated password
+- [ ] `make connect-chaos-infra`, `tools/connect-chaos-infra.sh` (and with it the last need for `litmusctl`) and `LITMUS_PASSWORD` are gone; a make target prints the generated password
 - [ ] chaos-hub 01 is `done`; `docs/chaos-infrastructure.md` and AGENTS.md describe the Job

@@ -64,10 +64,6 @@ manifest provably cannot be committed (the Litmus execution plane — see below)
 - `tf/` — the OpenTofu module: the cluster-lifecycle **engine**. The root `Makefile`'s
   `cluster-*` targets are the human front door that wrap it.
 
-- `src/` — exploratory `.cljc` for driving the Litmus Portal API (`ka0s.command`,
-  `ka0s.config`). No `bb.edn`/`deps.edn`, no build or test wiring — a scratch client,
-  not a shipped component. Raw `curl` equivalents in [docs/litmus-api.md](docs/litmus-api.md).
-
 - `assets/litmus/` — standalone `ChaosEngine`s and old UI-exported workflows. Dev
   scratch, **not** hub content.
 
@@ -240,12 +236,13 @@ suggests doing this on a fresh fork.
 
 ## Tooling & environment
 
-Tool versions are pinned in `.tool-versions` and installed with **`mise`**
-(`opentofu`, `tflint`, `kubeconform`, `kustomize`, `yq`, `helm`) — the same pins as
-argocd-conductr. A `nix`/`devenv` flake (`flake.nix` + `direnv`) is the richer path and
-additionally provides `flux`, `istioctl`, `litmusctl`, `babashka`, `grafana-loki`,
-`gh`, `gnumake`. Neither is strictly required, but everything above assumes those
-binaries are on `PATH`.
+**`mise` is the only tool manager**, locally and in CI: `make install-tools` installs
+everything pinned in `.tool-versions` (`sops`, `tflint`, `opentofu`, `flux2`,
+`kubeconform`, `kustomize`, `yq`, `helm`, `go`, `kubectl`, `gh`, `istioctl`). The shared
+tools carry flux-conductr's exact pins; `istioctl` follows ka0s's own Istio version.
+There is no nix flake. `make` and `docker` come from the host. `litmusctl` is not
+pinned (no fetchable binaries); `tools/connect-chaos-infra.sh` needs it until the
+connect Job replaces that script (sibling-alignment 10).
 
 `validate.sh` wants **mikefarah `yq` (`yq-go`)**, not the python `yq` jq-wrapper — the
 syntax differs and the script fails confusingly on the wrong one. `.tool-versions`

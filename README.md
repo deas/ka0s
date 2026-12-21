@@ -9,10 +9,9 @@
 The primary goal of this project is to build a Chaos Engineering environment around the
 [LitmusChaos](https://litmuschaos.io/) platform. We try hard to provide a smooth
 development process including GitOps based deployment. Hence, we are leveraging `flux`,
-`opentofu`, `nix` (using [devenv as a nix flake](https://devenv.sh/guides/using-with-flakes/))
-and `kind` (maybe `k3s` soon). `nix` is no requirement, but strongly recommended as it
-should automatically provide you with the other tools - you should not have to worry
-about how to install things with your package manager.
+`opentofu`, `kind` and [`mise`](https://mise.jdx.dev/), which installs every other tool
+at its pinned version - you should not have to worry about how to install things with
+your package manager.
 
 If you just want to kick the Chaos tires quickly, or if you want to build a long lasting
 Chaos environment: This might be a place to start.
@@ -86,7 +85,7 @@ of failing loudly. Do not restructure them casually.
 - Portal API usage examples
 - Support for deployment in proxy/custom CA environments
 - Flux + OpenTofu deployment
-- `mise` for uniform tool versions locally and in CI, plus a `nix` dev shell
+- `mise` for uniform tool versions locally and in CI
 - `make` based tasks, one front door
 - Doom (Opt-In/Next Gen)
 
@@ -99,11 +98,9 @@ of failing loudly. Do not restructure them casually.
 ### Prerequisites
 
 - `make`
-- `kubectl`
 - `docker` (for `kind`)
-- `mise` (recommended - installs the pinned `opentofu`, `tflint`, `kubeconform`,
-  `kustomize`, `yq`, `helm`), or `nix` + `direnv` for the richer shell that also brings
-  `flux`, `istioctl`, `litmusctl` and `babashka`
+- `mise` - installs everything else pinned in `.tool-versions` (`opentofu`, `flux2`,
+  `kubectl`, `helm`, `istioctl`, `sops`, `gh`, `go`, ...)
 
 ```sh
 make install-tools     # mise install
