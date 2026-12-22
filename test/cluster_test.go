@@ -97,7 +97,8 @@ func readClusterState(ctx context.Context, clients clusterClients) (ClusterState
 	if err != nil {
 		return ClusterState{}, fmt.Errorf("listing pods: %w", err)
 	}
-	return ClusterState{Objects: objects, Alerts: alerts, StuckPods: pods}, nil
+	chaos := readChaosState(ctx, clients.kube)
+	return ClusterState{Objects: objects, Alerts: alerts, Chaos: &chaos, StuckPods: pods}, nil
 }
 
 func readStuckPods(ctx context.Context, kube kubernetes.Interface) ([]PodState, error) {

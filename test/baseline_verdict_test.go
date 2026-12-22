@@ -60,3 +60,33 @@ var _ = Describe("Baseline verdict", Label("unit"), func() {
 			false, []string{"HelmRelease gitea/gitea is Ready=Unknown", "evidence: pod gitea/gitea-0 is stuck: ImagePullBackOff"}),
 	)
 })
+
+var connected = ChaosState{InfraConnected: true, HubFound: true, HubExperiments: 1, RepoExperiments: 1}
+
+func chaosOnly(chaos ChaosState) ClusterState {
+	return ClusterState{Objects: []ObjectState{readyObject("Kustomization", "flux-system")},
+		Alerts: []Alert{watchdog}, Chaos: &chaos}
+}
+
+var _ = Describe("Baseline verdict on ChaosCenter", Label("unit"), func() {
+	DescribeTable("evaluates the chaos state",
+		func(chaos ChaosState, met bool, reasons []string) {
+			verdict := EvaluateBaseline(chaosOnly(chaos))
+			Expect(verdict.Met).To(Equal(met))
+			Expect(verdict.Reasons).To(Equal(reasons))
+		},
+		Entry("connected, the hub lists every Experiment: met", connected, true, []string(nil)),
+		Entry("an unreadable ChaosCenter is named",
+			ChaosState{Error: "logging in: connection refused"},
+			false, []string{"ChaosCenter could not be read: logging in: connection refused"}),
+		Entry("a disconnected Chaos Infrastructure is named",
+			ChaosState{HubFound: true, HubExperiments: 1, RepoExperiments: 1},
+			false, []string{"Chaos Infrastructure ka0s is not connected"}),
+		Entry("a missing ChaosHub is named",
+			ChaosState{InfraConnected: true, RepoExperiments: 1},
+			false, []string{"ChaosHub ka0s is not registered"}),
+		Entry("a hub listing fewer Experiments than the repo has is named",
+			ChaosState{InfraConnected: true, HubFound: true, HubExperiments: 0, RepoExperiments: 1},
+			false, []string{"ChaosHub ka0s lists 0 Experiments, the repo has 1"}),
+	)
+})

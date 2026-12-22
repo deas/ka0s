@@ -1,0 +1,41 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: litmus-connect
+  annotations:
+    # A new script (a new ConfigMap hash) replaces the immutable Job
+    kustomize.toolkit.fluxcd.io/force: enabled
+spec:
+  # Gone a minute after it finishes, so the next reconcile runs it again and
+  # repairs a deleted subscriber or a wiped ChaosCenter database.
+  ttlSecondsAfterFinished: 60
+  backoffLimit: 3
+  template:
+    spec:
+      serviceAccountName: litmus-connect
+      restartPolicy: Never
+      containers:
+        - name: connect
+          image: alpine/k8s:1.36.8
+          command: ["sh", "/scripts/connect.sh"]
+          env:
+            - name: INFRA_NAME
+              value: ka0s
+            - name: ENVIRONMENT
+              value: ka0s
+            - name: HUB_NAME
+              value: ka0s
+            # The Git Server: make gitea-push rewrites this URL on Gitea's copy
+            # (make set-gitops-repo), so the hub and Flux read the same commit.
+            - name: HUB_URL
+              value: https://github.com/deas/ka0s.git
+            # The Tracked Branch, as in envs/<env>/flux-system/flux-instance.yaml
+            - name: HUB_BRANCH
+              value: wip
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+      volumes:
+        - name: scripts
+          configMap:
+            name: litmus-connect

@@ -26,13 +26,34 @@ type PodState struct {
 	Namespace, Name, Reason string
 }
 
+// ChaosState is what ChaosCenter says about this cluster (ADR 0001): its
+// Chaos Infrastructure is connected and its ChaosHub lists the repo's
+// Experiments.
+type ChaosState struct {
+	// Error is why ChaosCenter could not be read, if it could not.
+	Error           string
+	InfraConnected  bool
+	HubFound        bool
+	HubExperiments  int
+	RepoExperiments int
+}
+
 // ClusterState is the plain data the Baseline is evaluated from. StuckPods
-// only explain a failure; the Baseline is Flux objects plus alerts.
+// only explain a failure; the Baseline is Flux objects, alerts and, when
+// read (always, on a cluster), Chaos.
 type ClusterState struct {
 	Objects   []ObjectState
 	Alerts    []Alert
+	Chaos     *ChaosState
 	StuckPods []PodState
 }
+
+// The names the connect Job gives the Chaos Infrastructure and the ChaosHub
+// (apps/apps/litmus-connect/job.yaml).
+const (
+	infraName = "ka0s"
+	hubName   = "ka0s"
+)
 
 const allowedAlert = "Watchdog"
 
@@ -48,6 +69,7 @@ type Verdict struct {
 // EvaluateBaseline turns a ClusterState into a Verdict; it never reads the cluster.
 func EvaluateBaseline(cluster ClusterState) Verdict {
 	reasons := append(objectReasons(cluster.Objects), alertReasons(cluster.Alerts)...)
+	reasons = append(reasons, chaosReasons(cluster.Chaos)...)
 	if len(reasons) == 0 {
 		return Verdict{Met: true}
 	}
@@ -120,6 +142,27 @@ func describeAlert(alert Alert) string {
 		return fmt.Sprintf("alert %s is firing", alert.Name)
 	}
 	return fmt.Sprintf("alert %s is firing (%s)", alert.Name, strings.Join(labels, ", "))
+}
+
+func chaosReasons(chaos *ChaosState) []string {
+	if chaos == nil {
+		return nil
+	}
+	if chaos.Error != "" {
+		return []string{"ChaosCenter could not be read: " + chaos.Error}
+	}
+	var reasons []string
+	if !chaos.InfraConnected {
+		reasons = append(reasons, fmt.Sprintf("Chaos Infrastructure %s is not connected", infraName))
+	}
+	switch {
+	case !chaos.HubFound:
+		reasons = append(reasons, fmt.Sprintf("ChaosHub %s is not registered", hubName))
+	case chaos.HubExperiments != chaos.RepoExperiments:
+		reasons = append(reasons, fmt.Sprintf("ChaosHub %s lists %d Experiments, the repo has %d",
+			hubName, chaos.HubExperiments, chaos.RepoExperiments))
+	}
+	return reasons
 }
 
 func podEvidence(pods []PodState) []string {
