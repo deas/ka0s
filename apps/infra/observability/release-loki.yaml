@@ -42,3 +42,14 @@ spec:
       serviceMonitor:
         labels:
           release: prometheus
+      # Off: the bundled Grafana Agent Operator ships old prometheus-operator
+      # CRDs. Installed first, they keep kube-prometheus-stack's own CRDs out,
+      # and Flux 2.10's server-side apply then rejects its ServiceMonitors
+      # (".spec.endpoints[0].enableHttp2: field not declared in schema").
+      selfMonitoring:
+        enabled: false
+        grafanaAgent:
+          installOperator: false
+    # The chart's Helm test needs self monitoring.
+    test:
+      enabled: false
