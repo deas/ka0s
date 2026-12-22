@@ -12,11 +12,14 @@ spec:
         kind: HelmRepository
         name: prometheus-community
         namespace: flux-system
-      version: "45.7.1"
+      version: "96.9.1" # a Shared Component: keep it at the siblings' version
   interval: 5m
   install:
+    crds: Create
     remediation:
       retries: 3
+  upgrade:
+    crds: CreateReplace
   values:
     # kind runs without kube-proxy: cilium replaces it (tf/main.tf). As in
     # flux-conductr; without this KubeProxyDown fires 15 minutes in.
@@ -24,10 +27,6 @@ spec:
       enabled: false
     defaultRules:
       create: true
-      # 45.7.1's rule fires on kind's tiny etcd: it lacks the newer charts'
-      # 100 MiB floor. Remove with the upgrade (sibling-alignment 19).
-      disabled:
-        etcdDatabaseHighFragmentationRatio: true
       rules:
         kubeProxy: false
         # alertmanager: true
