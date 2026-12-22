@@ -32,7 +32,7 @@ reverts, so change it in git.
 - `app-manifest/` — pre-rendered sock-shop, applied by the chaos workflow, not Flux.
   Regenerate with `make render-app-manifests`.
 - `tools/` — Bash helpers. `tf/` — the OpenTofu module (cluster-lifecycle engine).
-- `docs/` — `chaos-infrastructure.md`, `chaoshub.md`, `e2e-gitea.md`, `litmus-api.md`,
+- `docs/` — `chaos-infrastructure.md`, `chaoshub.md`, `litmus-api.md`,
   `agents/`.
 - `docs/plans/<theme>/issues/NN-*.md` — Tickets; `docs/TODO.md` — the Backlog. No
   external tracker.

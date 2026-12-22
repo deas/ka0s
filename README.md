@@ -113,7 +113,8 @@ targets; the **Clusters** section brings everything up from scratch (kind → ci
 Flux, plus cloud-provider-kind on the host) via the OpenTofu module in [`./tf`](./tf), which it drives for you:
 
 ```sh
-make cluster-up            # the usual entrypoint (ENV=local)
+make cluster-up            # the usual entrypoint (ENV=local, GIT_SERVER=gitea)
+make gitea-push            # after a commit: push it to the in-cluster Gitea, Flux syncs at once
 make cluster-proxy-up      # the proxy / custom-CA variant (ENV=local-proxy)
 make open-app              # open the Litmus portal via its LoadBalancer IP
 make test                  # the Baseline check: every Flux object Ready, only Watchdog firing
@@ -127,6 +128,10 @@ prefer to drive it yourself. Override the env on any target:
 ```sh
 make cluster-up ENV=local-proxy
 ```
+
+Flux reads the in-cluster Gitea by default, so a **committed** change reaches the
+cluster with `make gitea-push` and never needs GitHub. `make cluster-up GIT_SERVER=github`
+reads GitHub's `wip` instead.
 
 If you want to see what a target will do before running it, dry-run it first:
 
@@ -208,7 +213,6 @@ has been rotated** (`{"error":"default password not updated"}`). See
 | [AGENTS.md](./AGENTS.md) | The full map: layout, bootstrap flow, ordering, rough edges. Canonical for humans and agents alike. |
 | [docs/chaos-infrastructure.md](./docs/chaos-infrastructure.md) | Connecting the Litmus 3.x execution plane, and the three traps around it |
 | [docs/chaoshub.md](./docs/chaoshub.md) | The ChaosHub directory contract and the 2.x → 3.x rename |
-| [docs/e2e-gitea.md](./docs/e2e-gitea.md) | Exercising the real Flux path end to end with no reachable git remote |
 | [docs/litmus-api.md](./docs/litmus-api.md) | Raw `curl` against the Portal REST/GraphQL API |
 | [docs/agents/](./docs/agents/) | Issue tracker, triage labels and domain-doc conventions |
 

@@ -90,6 +90,25 @@ make cluster-down                          # tear down the current ENV
 keeps working; other envs get their own workspace **and** their own
 `kind_cluster_name`, so they coexist as separate docker containers.
 
+### The Git Server and the edit loop
+
+Flux syncs from the **Git Server** (CONTEXT.md), chosen at cluster creation by
+`GIT_SERVER`, as in flux-conductr:
+
+- `gitea` (default): the in-cluster Gitea (`apps/infra/gitea`). Bring-up pushes the
+  current branch's **committed** state there as the Tracked Branch (`wip`), with the
+  repo URLs rewritten to read Gitea (`tools/gitops-push` → `make set-gitops-repo`, in a
+  temporary clone; your checkout and GitHub keep theirs). Then **commit and
+  `make gitea-push`** is the loop: Gitea's push hook calls the `gitea-push` Flux
+  `Receiver`, so Flux syncs at once, and each sync result shows as a commit status in
+  Gitea. Uncommitted changes are not pushed. `tools/gitea login` prints the admin
+  login (a local throwaway).
+- `github`: Flux reads `spec.sync.url` from `flux-instance.yaml` (GitHub's `wip`), so
+  only pushed commits reach the cluster.
+- a repo URL: Flux reads that; `make gitops-push PUSH_URL=... REPO_URL=...` pushes there.
+
+Lanes are cut from and merged into `wip` (`.lane`).
+
 ### What OpenTofu does, and why
 
 `tf/` installs only the **bare minimum** Flux cannot install itself, then hands over:
@@ -126,7 +145,11 @@ keeps working; other envs get their own workspace **and** their own
 4. `helm_release.flux_operator` and `kubectl_manifest.flux_instance` — the Flux
    Operator chart and the `FluxInstance`, both **read from**
    `envs/<env>/flux-system/` (`var.flux_system_path`), plus `var.bootstrap_path`'s
-   manifests (local-proxy's `ca-certs`) before the `FluxInstance`.
+   manifests (local-proxy's `ca-certs`) before the `FluxInstance`. Its sync URL is
+   set to the Git Server (`var.git_server`).
+5. With `git_server = "gitea"`: `helm_release.gitea` (read from
+   `apps/infra/gitea/release-gitea.yaml`), the first `tools/gitea push`, the Receiver's
+   token and the commit-status token, all before the `FluxInstance`.
 
 From there Flux reconciles `envs/<env>/`, including `flux-system/`.
 
@@ -136,7 +159,7 @@ The Flux Operator installs Flux from the `FluxInstance`, and Flux reconciles
 `envs/<env>/flux-system/` like any other path, so the operator, the `FluxInstance` and
 its sync `GitRepository` are all reapplied from git. A Flux upgrade is one edit of
 `spec.distribution.version` (in step with flux-conductr); patching the live sync URL
-reverts unless you change it in git. See [docs/e2e-gitea.md](docs/e2e-gitea.md).
+reverts unless you change it in git (on Gitea, `make gitea-push` rewrites it for you).
 
 ### Ordering: one Kustomization per component
 
@@ -198,6 +221,8 @@ before debugging a subscriber.
 | `make cluster-proxy-up` | Bring up the proxy/custom-CA variant |
 | `make cluster-down` | Tear down the `ENV` cluster |
 | `make open-app` | Open the Litmus portal |
+| `make gitea-push` | Push the current branch's commits to the in-cluster Gitea (the edit loop) |
+| `make gitops-push` | Push to another Git Server (`PUSH_URL`, `REPO_URL`) |
 | `make connect-chaos-infra` | Connect the execution plane (needs `LITMUS_PASSWORD`) |
 | `make render-app-manifests` | Re-render `app-manifest/` from the sock-shop overlays |
 | `make test` | The Baseline check against `kind-$KIND_CLUSTER` (from the `ENV`'s tfvars; `BASELINE_SETTLE_TIMEOUT`, default 20m) |
@@ -252,18 +277,8 @@ pins the right one.
 
 ### Version floors
 
-Flux 2.9.x requires **Kubernetes ≥ 1.33**, which is why `tf/variables.tf` pins a 1.33
-kind node image. Dropping below that breaks the whole stack, not just Flux.
-
-### Two kubectl providers, on purpose
-
-`tf/versions.tf` declares both `gavinbunney/kubectl` and `alekc/kubectl` because
-`github.com/deas/terraform-modules` is pinned at `?ref=main` and disagrees with itself:
-`coredns` wants alekc, `flux` still wants gavinbunney. Terraform
-matches provider *source*, not schema compatibility, so both are declared and
-coredns inherits the alekc config implicitly by type — an explicit
-`providers = {}` mapping cannot substitute across provider types. Tracked in
-`docs/plans/tooling-dx/issues/05-collapse-kubectl-providers.md`.
+Flux 2.9+ requires **Kubernetes ≥ 1.33**, which is why `tf/variables.tf` pins at least a
+1.33 kind node image. Dropping below that breaks the whole stack, not just Flux.
 
 ## Proxy / custom CA support
 
