@@ -23,4 +23,4 @@ tickets) should revisit this.
 
 - [x] No MinIO in the rendered chart
 - [x] promtail and the Grafana datasource point at the `loki` Service
-- [ ] The `loki` HelmRelease is Ready on a fresh cluster and Grafana's Loki datasource returns logs
+- [x] The `loki` HelmRelease is Ready on a fresh cluster and Grafana's Loki datasource returns logs (2026-12-22)
