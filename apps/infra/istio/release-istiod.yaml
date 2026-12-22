@@ -20,4 +20,9 @@ spec:
   install:
     remediation:
       retries: 3
-  values: {}
+  values:
+    global:
+      # The 1.30 charts still default to registry.istio.io/release, retired with
+      # the rest of Istio's Google Cloud hosting on 2026-12-16. Sidecars and the
+      # injected gateway take their image from here too.
+      hub: docker.io/istio

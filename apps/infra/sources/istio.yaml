@@ -4,4 +4,6 @@ metadata:
   name: istio
 spec:
   interval: 30m
-  url: https://istio-release.storage.googleapis.com/charts
+  # Istio left Google Cloud on 2026-12-16: istio-release.storage.googleapis.com
+  # and gcr.io/istio-release answer 403 now (istio.io/latest/blog/2026/retirement-of-gcp).
+  url: https://blob.istio.io/istio-release/charts
