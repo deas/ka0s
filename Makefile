@@ -212,9 +212,3 @@ image-summary: ## Show deployed images
 show-kiali-token: ## Show kiali token
 	@$(KUBECTL) -n istio-system get $$($(KUBECTL) -n istio-system get secret -o name | grep secret/kiali) --template={{.data.token}} | base64 --decode; echo
 
-# helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server
-.PHONY: install-metrics-server
-install-metrics-server: ## Install metrics server
-	echo 'defaultArgs: ["--cert-dir=/tmp", "--kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname", "--kubelet-use-node-status-port", "--metric-resolution=15s", "--kubelet-insecure-tls"]' | \
-	$(HELM) upgrade --install -n monitoring --create-namespace metrics-server metrics-server/metrics-server -f -
-# --kubelet-insecure-tls # Needed for at least kind

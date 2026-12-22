@@ -14,7 +14,6 @@ resources:
   # TODO: event-exporter/kubewatch and other current things don't directly play with prometheus
   # - release-kubernetes-event-exporter.yaml
   # - podmonitor-kubernetes-event-exporter.yaml
-  # - release-metrics-server.yaml
   - release-promtail.yaml
   - configmap-dashboards-istio.yaml
   - configmap-dashboards-sock-shop.yaml

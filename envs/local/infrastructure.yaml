@@ -119,6 +119,28 @@ spec:
       env: testing
       aws_acc_id: "TODO"
 ---
+# Its namespace, monitoring, comes with infra-observability.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-metrics-server
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  dependsOn:
+    - name: infra-observability
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/infra/metrics-server
+  prune: true
+  wait: true
+  postBuild:
+    substitute:
+      gitops_branch: main
+      env: testing
+      aws_acc_id: "TODO"
+---
 # Cilium is already installed by Terraform - there is no CNI at bootstrap, so Flux
 # cannot do it. Flux adopts that release here, which is also when the repo's real
 # hubble config (including its ServiceMonitors) finally takes effect. Hence the

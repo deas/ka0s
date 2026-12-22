@@ -169,7 +169,7 @@ with `dependsOn`, replacing the older two-phase `infra-controllers` → `infra-c
 split. Load-bearing edges:
 
 - everything infra depends on `infra-sources` (the `HelmRepository`s)
-- `infra-cilium`, `litmus` and `monitoring` depend on `infra-observability`, which owns
+- `infra-cilium`, `infra-metrics-server`, `litmus` and `monitoring` depend on `infra-observability`, which owns
   the `ServiceMonitor`/`PodMonitor` CRDs from kube-prometheus-stack
 - `infra-istio-ingress` depends on `infra-istio` (istiod first)
 - `knative-config` (the `KnativeEventing` CR) depends on `infra-knative` (the operator)
