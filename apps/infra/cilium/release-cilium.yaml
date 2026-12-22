@@ -76,6 +76,9 @@ spec:
     #
     # Requires k8sServiceHost/k8sServicePort above to be set, which they now are.
     kubeProxyReplacement: true
+    # kube-proxy's healthz port: cloud-provider-kind's load balancers probe it
+    # (sibling-alignment 07). Without it every LoadBalancer IP times out.
+    kubeProxyReplacementHealthzBindAddr: "0.0.0.0:10256"
 
     # rbac:
     #   create: false
