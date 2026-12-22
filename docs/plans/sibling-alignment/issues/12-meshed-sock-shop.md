@@ -1,6 +1,6 @@
 # 12 — sock-shop is meshed by default
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: 10
 
 Every Experiment run shows its target in Kiali (ADR 0003): the Experiment
