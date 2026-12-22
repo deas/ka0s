@@ -18,7 +18,7 @@
 #   LITMUS_ENDPOINT     ChaosCenter URL. Must be reachable BOTH from this shell
 #                       and from inside the cluster - it is baked into the
 #                       subscriber Deployment. On the `local` cluster that is
-#                       the metallb IP (see `make -C tf open-app`), not
+#                       the LoadBalancer IP (see `make open-app`), not
 #                       127.0.0.1 and not a port-forward.
 #   LITMUS_USERNAME     default: admin
 #   LITMUS_PASSWORD     required; no default. ChaosCenter refuses every API call
@@ -47,7 +47,7 @@ command -v litmusctl >/dev/null || {
 }
 
 if [ -z "${LITMUS_ENDPOINT:-}" ]; then
-  # metallb hands the frontend service an external IP; that is the one address
+  # cloud-provider-kind hands the frontend service an external IP; that is the one address
   # both this shell and the subscriber pod can reach.
   ip=$(kubectl -n "$LITMUS_NAMESPACE" get svc litmus-frontend-service \
         -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || true)

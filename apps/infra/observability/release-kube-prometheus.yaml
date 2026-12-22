@@ -221,9 +221,6 @@ spec:
       #   version: 1
       service:
         # type: LoadBalancer
-        # annotations:
-        #   metallb.universe.tf/allow-shared-ip: "litmus-share"
-        #   # metallb.universe.tf/loadBalancerIPs: "172.18.255.200"
         # type: NodePort
         # nodePort: 30080
         port: 3000 # default is 80

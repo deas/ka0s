@@ -22,16 +22,10 @@ spec:
       frontend:
         service:
           type: LoadBalancer
-          annotations:
-            metallb.universe.tf/allow-shared-ip: "litmus-share"
-            # metallb.universe.tf/loadBalancerIPs: "172.18.255.200"
       server:
         graphqlServer:
           service:
             type: LoadBalancer
-            annotations:
-              metallb.universe.tf/allow-shared-ip: "litmus-share"
-              # metallb.universe.tf/loadBalancerIPs: "172.18.255.200"
           genericEnv:
             # REQUIRED because we set `releaseName: litmus` rather than the
             # chart's own `chaos-litmus`. ChaosCenter bakes this address into

@@ -85,7 +85,3 @@ variable "cilium_helmrelease_path" {
   default = "../apps/infra/cilium/release-cilium.yaml"
 }
 
-variable "metallb" {
-  type    = bool
-  default = true
-}

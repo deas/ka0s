@@ -341,8 +341,6 @@ metadata:
   labels:
     name: front-end
   namespace: sock-shop
-  annotations:
-    metallb.universe.tf/allow-shared-ip: "litmus-share"
 spec:
   # type: NodePort
   type: LoadBalancer

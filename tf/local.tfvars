@@ -7,4 +7,3 @@ kind_cluster_name = "ka0s"
 # Defaults that apply here, spelled out because they are the interesting ones:
 #   flux_kustomization_path = "../envs/local/flux-system"
 #   cilium_helmrelease_path = "../apps/infra/cilium/release-cilium.yaml"
-#   metallb                 = true

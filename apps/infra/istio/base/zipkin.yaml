@@ -33,8 +33,6 @@ kind: Service
 metadata:
   name: tracing
   namespace: istio-system
-  annotations:
-    metallb.universe.tf/allow-shared-ip: "litmus-share"
   labels:
     app: zipkin
 spec:

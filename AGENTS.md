@@ -72,7 +72,7 @@ manifest provably cannot be committed (the Litmus execution plane — see below)
 ## Bootstrap: one entrypoint
 
 The root `Makefile` is the front door. Its **Clusters** section brings everything up
-from scratch (kind → cilium → metallb → Flux) by driving the OpenTofu module in `tf/`,
+from scratch (kind → cilium → Flux, plus cloud-provider-kind on the host) by driving the OpenTofu module in `tf/`,
 selecting the right `tofu` workspace and tfvars per env so callers never run
 `tofu workspace` directly.
 
@@ -80,7 +80,7 @@ selecting the right `tofu` workspace and tfvars per env so callers never run
 cp tf/sample.tfvars tf/terraform.tfvars   # optional; tf/local.tfvars is the env default
 make cluster-up                            # ENV=local, tofu workspace "default"
 make cluster-proxy-up                      # ENV=local-proxy, its own workspace + cluster
-make open-app                              # Litmus portal via its metallb IP
+make open-app                              # Litmus portal via its LoadBalancer IP
 make cluster-down                          # tear down the current ENV
 ```
 
@@ -124,7 +124,7 @@ Alternative, against an already-current kubecontext: `./tools/flux-bootstrap.sh`
    unprogrammed — killing the CNI and, four layers downstream, litmus. A new env must
    add its own `cluster_name`. See
    `docs/plans/networking/issues/05-flux-adoption-drops-k8sservicehost.md`.
-3. metallb + optional coredns patching, via `github.com/deas/terraform-modules`.
+3. optional coredns patching, via `github.com/deas/terraform-modules`.
 4. `module.flux` — applies `var.flux_kustomization_path` (default
    `../envs/local/flux-system`).
 
@@ -259,9 +259,9 @@ kind node image. Dropping below that breaks the whole stack, not just Flux.
 
 `tf/versions.tf` declares both `gavinbunney/kubectl` and `alekc/kubectl` because
 `github.com/deas/terraform-modules` is pinned at `?ref=main` and disagrees with itself:
-`coredns`/`metallb`/`kind-metallb` want alekc, `flux` still wants gavinbunney. Terraform
+`coredns` wants alekc, `flux` still wants gavinbunney. Terraform
 matches provider *source*, not schema compatibility, so both are declared and
-coredns/metallb inherit the alekc config implicitly by type — an explicit
+coredns inherits the alekc config implicitly by type — an explicit
 `providers = {}` mapping cannot substitute across provider types. Tracked in
 `docs/plans/tooling-dx/issues/05-collapse-kubectl-providers.md`.
 
@@ -284,8 +284,9 @@ cannot be patched at bootstrap when the initial repo fetch is over HTTPS.
 
 ## Access / ports
 
-metallb shares one IP across services via `metallb.universe.tf/allow-shared-ip`. Litmus
-portal `9091`, litmus server `9002`, Grafana `3000`, Zipkin `9411`, Kiali `20001`.
+cloud-provider-kind (`tools/cloud-provider-kind`, started by `make cluster-up`, shared
+with the siblings) gives each `LoadBalancer` Service its own IP;
+`make all-loadbalancer-services` lists them. Litmus portal `9091`, litmus server `9002`, Grafana `3000`, Zipkin `9411`, Kiali `20001`.
 Default creds: Grafana `admin`/`prom-operator`, Litmus `admin`/`litmus` — but see the
 password-rotation note in [docs/chaos-infrastructure.md](docs/chaos-infrastructure.md).
 

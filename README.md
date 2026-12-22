@@ -31,7 +31,7 @@ Argo CD instead of Flux.
 - A Chaos Engineering environment you can rebuild from scratch, fast
 - The default `local` env has very few requirements and is optimized to run the whole
   Chaos stack plus the resilient Sock Shop on just enough resources
-- Everything accessible: one metallb IP, documented ports, no port-forward archaeology
+- Everything accessible: a LoadBalancer IP per service, documented ports, no port-forward archaeology
 - Declarative by default - edit manifests, commit, let Flux reconcile
 - First-class support for proxy / custom-CA environments
 - Act as a ChaosHub, not just consume one
@@ -51,7 +51,7 @@ back.
 
 **OpenTofu installs the bare minimum, Flux does the rest.** `tf/` creates the kind
 cluster and installs only what Flux cannot install itself: the CNI (there is no network
-yet), metallb, and Flux. Cilium's version and values are *parsed out of* the Flux
+yet) and Flux. Cilium's version and values are *parsed out of* the Flux
 `HelmRelease` so that manifest stays the single source of truth rather than being
 duplicated in HCL.
 
@@ -110,12 +110,12 @@ make install-tools     # mise install
 
 The root [`Makefile`](./Makefile) is the entrypoint. Run `make` for the full list of
 targets; the **Clusters** section brings everything up from scratch (kind → cilium →
-metallb → Flux) via the OpenTofu module in [`./tf`](./tf), which it drives for you:
+Flux, plus cloud-provider-kind on the host) via the OpenTofu module in [`./tf`](./tf), which it drives for you:
 
 ```sh
 make cluster-up            # the usual entrypoint (ENV=local)
 make cluster-proxy-up      # the proxy / custom-CA variant (ENV=local-proxy)
-make open-app              # open the Litmus portal via its metallb IP
+make open-app              # open the Litmus portal via its LoadBalancer IP
 make test                  # the Baseline check: every Flux object Ready, only Watchdog firing
 make cluster-down          # tear the current ENV cluster back down
 ```
@@ -191,8 +191,10 @@ mechanism to patch the `coredns` `ConfigMap`, which comes in handy behind a prox
 
 ### Access
 
-The `local` env uses metallb to provide a loadbalancer. It binds multiple services to a
-single IP using `metallb.universe.tf/allow-shared-ip`:
+Every `LoadBalancer` Service gets its own IP on the kind network from
+[cloud-provider-kind](https://github.com/kubernetes-sigs/cloud-provider-kind), a helper on
+the host that `make cluster-up` starts (one instance serves every kind cluster, the
+siblings' too). The ports:
 
 | Port | Service |
 | --- | --- |

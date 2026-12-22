@@ -24,7 +24,7 @@ rather than something Flux reconciles:
 LITMUS_PASSWORD=... make connect-chaos-infra     # -> tools/connect-chaos-infra.sh
 ```
 
-`LITMUS_ENDPOINT` defaults to the metallb IP of `litmus-frontend-service`.
+`LITMUS_ENDPOINT` defaults to the LoadBalancer IP (from cloud-provider-kind) of `litmus-frontend-service`.
 
 ## Three traps, all of which look like something else
 
@@ -45,7 +45,7 @@ Mind the spelling. The Go field is `ChaosGraphQLEndpoint` with envconfig
 
 It gets baked into the subscriber Deployment. So a `kubectl port-forward` address
 registers fine from your shell and then fails from inside the cluster. Use the
-metallb IP.
+LoadBalancer IP.
 
 ### `litmusctl` ignores `$KUBECONFIG`
 

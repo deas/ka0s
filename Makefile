@@ -1,4 +1,4 @@
-KUBECTL=kubectl
+KUBECTL=kubectl --context kind-$(KIND_CLUSTER)
 HELM=helm
 KUBECTL_PATCH=$(KUBECTL) -n $(LITMUS_NS) patch --type=json
 CA_CERTS_FILE=/etc/ssl/certs/ca-certificates.crt
@@ -41,13 +41,18 @@ target:
 ##@ Clusters (kind + Flux, provisioned by OpenTofu in tf/)
 
 # These are the entrypoints for humans. They wrap the OpenTofu module in tf/ -
-# which does the actual kind + cilium + metallb + Flux bring-up - and pick the
+# which does the actual kind + cilium + Flux bring-up - and pick the
 # right workspace and tfvars per env, so you never touch `tofu workspace`
 # directly. See tf/Makefile for the underlying apply/quick-destroy engine.
 
 .PHONY: cluster-up
-cluster-up: ## Bring up the ENV cluster (kind -> cilium -> metallb -> flux) - the usual entrypoint
+cluster-up: ## Bring up the ENV cluster (kind -> cilium -> flux, plus cloud-provider-kind) - the usual entrypoint
 	cd tf && $(MAKE) .terraform && tofu workspace select -or-create $(TF_WORKSPACE_FOR_ENV) && $(MAKE) apply TFVARS=$(ENV).tfvars
+	$(MAKE) cloud-provider-kind
+
+.PHONY: cloud-provider-kind
+cloud-provider-kind: ## Ensure the host-side LoadBalancer helper runs (shared by every kind cluster here)
+	./tools/cloud-provider-kind $(KIND_CLUSTER)
 
 .PHONY: cluster-proxy-up
 cluster-proxy-up: ## Bring up the proxy/custom-CA variant (envs/local-proxy)
@@ -58,10 +63,14 @@ cluster-down: ## Tear down the ENV cluster (kind node + that workspace's tofu st
 	cd tf && tofu workspace select $(TF_WORKSPACE_FOR_ENV) && $(MAKE) quick-destroy TFVARS=$(ENV).tfvars
 
 .PHONY: open-app
-open-app: ## Open the Litmus portal (its metallb LoadBalancer IP) in your browser
+open-app: ## Open the Litmus portal (its LoadBalancer IP, from cloud-provider-kind) in your browser
 	@url="http://$$($(KUBECTL) -n $(LITMUS_NS) get svc litmus-frontend-service --output jsonpath='{.status.loadBalancer.ingress[0].ip}'):9091" ; \
 	echo "$$url" ; \
 	(xdg-open "$$url" || open "$$url") 2>/dev/null || true
+
+.PHONY: all-loadbalancer-services
+all-loadbalancer-services: ## Show the LoadBalancer services and their IP:port (from cloud-provider-kind)
+	@$(KUBECTL) get svc -A -o jsonpath='{range .items[?(@.spec.type=="LoadBalancer")]}{.metadata.namespace}/{.metadata.name} {.status.loadBalancer.ingress[0].ip}:{.spec.ports[0].port}{"\n"}{end}'
 
 ##@ Chaos (Litmus execution plane + scenarios)
 
@@ -182,10 +191,6 @@ patch-litmus-proxy-env: ## [LEGACY] Patch litmus proxy env at runtime
 .PHONY: image-summary
 image-summary: ## Show deployed images
 	$(KUBECTL) get pods --all-namespaces -o jsonpath="{.items[*].spec.containers[*].image}" | tr -s '[[:space:]]' '\n' | grep -v quay.io/openshift/okd-content | sort | uniq -c | sort -n | tac
-
-.PHONY: all-loadbalancer-services
-all-loadbalancer-services: ## Show every LoadBalancer service as ip:port
-	$(KUBECTL) get svc -A -o jsonpath='{range .items[?(@.spec.type=="LoadBalancer")]}{.status.loadBalancer.ingress[].ip}:{.spec.ports[].port}{"\n"}{end}'
 
 .PHONY: show-kiali-token
 show-kiali-token: ## Show kiali token

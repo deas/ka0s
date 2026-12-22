@@ -89,7 +89,6 @@ resource "kind_cluster" "default" {
           host_path      = extra_mounts.value["host_path"]
         }
       }
-      # Does NOT work with metallb loadbalancers consuming IPs from Docker IPAM. Only with kind container IP
       # The default range is indeed 30000-32767 but it can be changed by setting the --service-node-port-range 
       dynamic "extra_port_mappings" {
         for_each = var.extra_port_mappings
@@ -119,26 +118,6 @@ resource "kind_cluster" "default" {
   provisioner "local-exec" {
     command = "kubectl -n kube-system wait --timeout=180s --for=condition=ready pod -l tier=control-plane"
   }
-}
-
-data "http" "metallb_native" {
-  count = var.metallb ? 1 : 0
-  url   = "https://raw.githubusercontent.com/metallb/metallb/v0.13.7/config/manifests/metallb-native.yaml"
-}
-
-module "metallb_config" {
-  count  = var.metallb ? 1 : 0
-  source = "github.com/deas/terraform-modules//kind-metallb?ref=main"
-}
-
-module "metallb" {
-  count  = var.metallb ? 1 : 0
-  source = "github.com/deas/terraform-modules//metallb?ref=main"
-  # source           = "../../terraform-modules/metallb"
-  install_manifest = data.http.metallb_native[0].response_body
-  config_manifest  = module.metallb_config[0].manifest
-  # No providers block: this module requires alekc/kubectl and picks up the root's
-  # default alekc config by type. See versions.tf for why there are two kubectls.
 }
 
 # Be careful with this module. It will patch coredns configmap ;)
