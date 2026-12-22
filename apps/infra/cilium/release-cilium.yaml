@@ -79,6 +79,15 @@ spec:
     # kube-proxy's healthz port: cloud-provider-kind's load balancers probe it
     # (sibling-alignment 07). Without it every LoadBalancer IP times out.
     kubeProxyReplacementHealthzBindAddr: "0.0.0.0:10256"
+    # Socket load-balancing (on with kubeProxyReplacement) translates a Service's
+    # ClusterIP to a backend at connect() time, before the Istio sidecar's iptables
+    # redirection sees it - so meshed pods (sock-shop, ADR 0003) would bypass their
+    # sidecars. Keep it to the host namespace, where kube-proxy replacement needs it.
+    socketLB:
+      hostNamespaceOnly: true
+    # The flag lives in the cilium-config ConfigMap; roll the agents when it changes
+    # instead of needing a manual `rollout restart` (networking 06).
+    rollOutCiliumPods: true
 
     # rbac:
     #   create: false

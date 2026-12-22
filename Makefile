@@ -105,10 +105,6 @@ litmus-login: ## Print the ChaosCenter admin user and its generated password, on
 	@$(KUBECTL) -n $(LITMUS_NS) get secret litmus-admin -o jsonpath='{.data.username}' | base64 -d; echo
 	@$(KUBECTL) -n $(LITMUS_NS) get secret litmus-admin -o jsonpath='{.data.password}' | base64 -d; echo
 
-.PHONY: apply-mesh-sock-shop
-apply-mesh-sock-shop: ## Apply istio meshed sock shop (APP_FLAVOR: weak or resilient)
-	kustomize build apps/apps/sock-shop/flavours/$(APP_FLAVOR) | istioctl kube-inject -f - | $(KUBECTL) apply -f -
-
 .PHONY: remove-sock-shop-probes
 remove-sock-shop-probes: ## Remove liveness probes from all sock-shop deployments
 	$(KUBECTL) -n sock-shop get deployments -l app=sock-shop -o name | xargs -I{} $(KUBECTL) -n sock-shop patch {} --type=json -p="[{'op': 'remove', 'path': '/spec/template/spec/containers/0/readinessProbe'}]" || true
