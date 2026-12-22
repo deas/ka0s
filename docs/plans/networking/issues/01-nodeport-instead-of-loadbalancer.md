@@ -1,6 +1,6 @@
 # Use NodePort instead of LoadBalancer locally
 
-Status: needs-triage
+Status: done
 Blocked by: none
 
 The `local` env uses metallb and shares a single IP across services with
@@ -15,3 +15,7 @@ Tradeoff: metallb gives stable service IPs that `tools/connect-chaos-infra.sh`
 depends on (the ChaosCenter endpoint has to be reachable from *both* the host and
 inside the cluster, so a port-forward will not do). Any move to NodePort has to
 keep that property.
+
+## Comments
+
+2026-12-22: Decided otherwise: cloud-provider-kind gives each LoadBalancer Service its own IP (sibling-alignment 07), as in both siblings.

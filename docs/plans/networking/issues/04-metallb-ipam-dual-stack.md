@@ -1,6 +1,6 @@
 # metallb bootstrap fails on a dual-stack docker `kind` network
 
-Status: needs-triage
+Status: done
 Blocked by: none
 
 `make cluster-up` fails at plan time as soon as `var.metallb` is true (the default),
@@ -64,3 +64,7 @@ recreates it dual-stack.
 
 Note the module is pinned at `?ref=main`, so this class of surprise recurs — same
 root cause as [[../tooling-dx/05-collapse-kubectl-providers]].
+
+## Comments
+
+2026-12-22: Obsolete: MetalLB was deleted in sibling-alignment 07 (cloud-provider-kind). A fresh `make cluster-up` gets past this point now.
