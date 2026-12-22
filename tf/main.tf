@@ -8,6 +8,17 @@ locals {
   flux_operator_tag  = one([for d in local.flux_operator_docs : d.spec.ref.tag if d.kind == "OCIRepository"])
   flux_instance      = yamldecode(file("${local.repo_root}/${var.flux_system_path}/flux-instance.yaml"))
 
+  # The Git Server (CONTEXT.md): the in-cluster Gitea by default, read from
+  # the files Flux manages it from afterwards, as in flux-conductr.
+  gitea_release = yamldecode(file("${local.repo_root}/apps/infra/gitea/release-gitea.yaml")).spec
+  gitea_repo    = yamldecode(file("${local.repo_root}/apps/infra/sources/gitea.yaml")).spec.url
+  gitea_enabled = var.git_server == "gitea"
+  gitops_repo_url = (
+    local.gitea_enabled ? "http://gitea-http.gitea.svc.cluster.local:3000/gitea_admin/ka0s.git" :
+    var.git_server == "github" ? local.flux_instance.spec.sync.url :
+    var.git_server
+  )
+
   # TODO: Whoa! The ultimate mess. Can we do better?
   cilium_spec         = try(yamldecode(file(var.cilium_helmrelease_path))["spec"], null)
   cilium_version      = try(local.cilium_spec["chart"]["spec"]["version"], null)
@@ -166,7 +177,74 @@ resource "kubectl_manifest" "bootstrap" {
   depends_on = [helm_release.flux_operator]
 }
 
+resource "random_password" "gitea_receiver_token" {
+  length  = 32
+  special = false
+}
+
+# The Receiver (flux-system/receiver-gitea.yaml) checks Gitea's push hook
+# against this token.
+resource "kubernetes_secret_v1" "gitea_receiver_token" {
+  metadata {
+    name      = "gitea-receiver-token"
+    namespace = "flux-system"
+  }
+  data = {
+    token = random_password.gitea_receiver_token.result
+  }
+  depends_on = [helm_release.flux_operator]
+}
+
+resource "helm_release" "gitea" {
+  count            = local.gitea_enabled ? 1 : 0
+  name             = local.gitea_release.releaseName
+  repository       = local.gitea_repo
+  chart            = "gitea"
+  version          = local.gitea_release.chart.spec.version
+  namespace        = "gitea"
+  create_namespace = true
+  values           = [yamlencode(local.gitea_release.values)]
+  depends_on       = [helm_release.cilium]
+}
+
+# Flux's first sync reads the Git Server, so the current branch goes there
+# first; every apply pushes it again.
+resource "terraform_data" "gitea_push" {
+  count            = local.gitea_enabled ? 1 : 0
+  triggers_replace = [timestamp()]
+  provisioner "local-exec" {
+    command = "${local.repo_root}/tools/gitea push"
+    environment = {
+      KIND_CLUSTER = var.kind_cluster_name
+    }
+  }
+  depends_on = [helm_release.gitea]
+}
+
+# Flux posts each sync result to Gitea as a commit status with this token.
+resource "terraform_data" "gitea_status_token" {
+  count            = local.gitea_enabled ? 1 : 0
+  triggers_replace = [timestamp()]
+  provisioner "local-exec" {
+    command = "${local.repo_root}/tools/gitea status-token"
+    environment = {
+      KIND_CLUSTER = var.kind_cluster_name
+    }
+  }
+  depends_on = [terraform_data.gitea_push, helm_release.flux_operator]
+}
+
 resource "kubectl_manifest" "flux_instance" {
-  yaml_body  = yamlencode(local.flux_instance)
-  depends_on = [helm_release.flux_operator, kubectl_manifest.bootstrap]
+  yaml_body = yamlencode(merge(local.flux_instance, {
+    spec = merge(local.flux_instance.spec, {
+      sync = merge(local.flux_instance.spec.sync, { url = local.gitops_repo_url })
+    })
+  }))
+  depends_on = [
+    helm_release.flux_operator,
+    kubectl_manifest.bootstrap,
+    kubernetes_secret_v1.gitea_receiver_token,
+    terraform_data.gitea_push,
+    terraform_data.gitea_status_token,
+  ]
 }

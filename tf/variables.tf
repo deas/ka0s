@@ -18,6 +18,12 @@ variable "bootstrap_path" {
   description = "Bootstrap path to yaml we apply before flux"
 }
 
+variable "git_server" {
+  type        = string
+  description = "Where Flux syncs from: gitea (the in-cluster Git Server, pushed the current branch), github, or a repo URL"
+  default     = "gitea"
+}
+
 variable "flux_system_path" {
   type        = string
   default     = "envs/local/flux-system"

@@ -12,6 +12,10 @@ APP_FLAVOR=weak
 # Which env under envs/ to bring up. `local` (default) or `local-proxy`.
 ENV ?= local
 
+# The Git Server Flux syncs from: gitea (in-cluster, the default), github, or a repo URL
+GIT_SERVER ?= gitea
+FLUX_INSTANCE=envs/local/flux-system/flux-instance.yaml
+
 # The `local` env stays on the default tofu workspace so pre-existing state keeps
 # working; every other env gets its own. Each also has its own kind_cluster_name,
 # so they can coexist as separate docker containers.
@@ -46,9 +50,10 @@ target:
 # directly. See tf/Makefile for the underlying apply/quick-destroy engine.
 
 .PHONY: cluster-up
-cluster-up: ## Bring up the ENV cluster (kind -> cilium -> flux, plus cloud-provider-kind) - the usual entrypoint
-	cd tf && $(MAKE) .terraform && tofu workspace select -or-create $(TF_WORKSPACE_FOR_ENV) && $(MAKE) apply TFVARS=$(ENV).tfvars
+cluster-up: ## Bring up the ENV cluster (kind -> cilium -> flux, plus cloud-provider-kind), reading GIT_SERVER (gitea by default, github or a repo URL)
+	cd tf && $(MAKE) .terraform && tofu workspace select -or-create $(TF_WORKSPACE_FOR_ENV) && TF_VAR_git_server="$(GIT_SERVER)" $(MAKE) apply TFVARS=$(ENV).tfvars
 	$(MAKE) cloud-provider-kind
+	if [ "$(GIT_SERVER)" = gitea ] ; then tools/gitea hook ; fi
 
 .PHONY: cloud-provider-kind
 cloud-provider-kind: ## Ensure the host-side LoadBalancer helper runs (shared by every kind cluster here)
@@ -71,6 +76,21 @@ open-app: ## Open the Litmus portal (its LoadBalancer IP, from cloud-provider-ki
 .PHONY: all-loadbalancer-services
 all-loadbalancer-services: ## Show the LoadBalancer services and their IP:port (from cloud-provider-kind)
 	@$(KUBECTL) get svc -A -o jsonpath='{range .items[?(@.spec.type=="LoadBalancer")]}{.metadata.namespace}/{.metadata.name} {.status.loadBalancer.ingress[0].ip}:{.spec.ports[0].port}{"\n"}{end}'
+
+##@ Git Server
+
+.PHONY: gitea-push
+gitea-push: ## Push the current branch to the in-cluster Gitea, URLs rewritten to read it (the fast loop)
+	tools/gitea push
+
+.PHONY: gitops-push
+gitops-push: ## Push the current branch to PUSH_URL, URLs rewritten to read REPO_URL (another Git Server)
+	tools/gitops-push "$(PUSH_URL)" "$(REPO_URL)"
+
+.PHONY: set-gitops-repo
+set-gitops-repo: ## Set gitops repo to NEW_URL (every file naming the current one)
+	if [ -z "$(NEW_URL)" ] ; then echo "NEW_URL must not be empty"; exit 1; fi
+	old_url=$$(yq '.spec.sync.url' $(FLUX_INSTANCE)); grep -rlF --include='*.yaml' "$${old_url}" envs apps | while read f ; do sed -i "s,$${old_url},$(NEW_URL),g" "$${f}"; done
 
 ##@ Chaos (Litmus execution plane + scenarios)
 

@@ -1,0 +1,26 @@
+# Every sync result shows as a commit status on the Tracked Branch in Gitea,
+# so a failing commit is marked there. tools/gitea status-token, run by
+# OpenTofu, creates the token.
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Provider
+metadata:
+  name: gitea-status
+  namespace: flux-system
+spec:
+  type: gitea
+  address: http://gitea-http.gitea.svc.cluster.local:3000/gitea_admin/ka0s
+  secretRef:
+    name: flux-commit-status
+---
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Alert
+metadata:
+  name: gitea-status
+  namespace: flux-system
+spec:
+  providerRef:
+    name: gitea-status
+  eventSeverity: info
+  eventSources:
+    - kind: Kustomization
+      name: "*"

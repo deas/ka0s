@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Push the current branch to another Git Server, as the Tracked Branch Flux
+# syncs (named in envs/local/flux-system/flux-instance.yaml: wip),
+# with the repo URLs rewritten to REPO_URL (the URL Flux reads). The rewrite
+# is committed in a temporary clone and force pushed, so it exists only on
+# that server: the checkout and GitHub keep their URLs. Only committed work
+# is pushed.
+#
+# Usage: tools/gitops-push PUSH_URL REPO_URL
+set -euo pipefail
+
+push_url=${1:?PUSH_URL (where to push) is required}
+repo_url=${2:?REPO_URL (what Flux reads) is required}
+repo_root=$(git rev-parse --show-toplevel)
+branch=$(git -C "$repo_root" rev-parse --abbrev-ref HEAD)
+tracked=$(yq '.spec.sync.ref | sub("^refs/heads/", "")' "$repo_root/envs/local/flux-system/flux-instance.yaml")
+workdir=$(mktemp -d)
+trap 'rm -rf "$workdir"' EXIT
+
+log() { echo "==> $*"; }
+
+# No credential helper: the push URL carries what the server needs.
+git_quiet() { git -c credential.helper= "$@"; }
+
+clone_head() {
+  git clone -q --no-local --single-branch --branch "$branch" "$repo_root" "$workdir/repo"
+}
+
+rewrite_repo_urls() {
+  make -s -C "$workdir/repo" set-gitops-repo NEW_URL="$repo_url"
+  git -C "$workdir/repo" diff --quiet && return
+  git -C "$workdir/repo" -c user.name=gitops-push -c user.email=gitops-push@localhost \
+    commit -qam "gitops-push: read from $repo_url"
+}
+
+push_branch() {
+  git_quiet -C "$workdir/repo" push -q --force "$push_url" "HEAD:refs/heads/$tracked"
+}
+
+log "Pushing $branch as $tracked, reading $repo_url"
+clone_head
+rewrite_repo_urls
+push_branch
+log "Done"

@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# The in-cluster Gitea (apps/infra/gitea), the default Git Server.
+#
+#   tools/gitea push   push the current branch there (tools/gitops-push),
+#                      creating the public repo on first use
+#   tools/gitea hook   add the push hook to Flux's Receiver once it is ready
+#   tools/gitea status-token
+#                      give Flux a token to post commit statuses, once
+#   tools/gitea url    print the repo URL Flux reads
+#   tools/gitea login  print the admin user and password, one per line
+#
+# Acts on the kind cluster KIND_CLUSTER (default ka0s). Talks to
+# Gitea through a port-forward on a free local port.
+set -euo pipefail
+
+gitea_ns=gitea
+gitea_user=gitea_admin
+gitea_pass='r8sA8CPHD9!bt6d' # chart default - local throwaway
+repo=ka0s
+status_token=flux-commit-status
+repo_url=http://gitea-http.$gitea_ns.svc.cluster.local:3000/$gitea_user/$repo.git
+cluster=${KIND_CLUSTER:-ka0s}
+tools_dir=$(dirname "$0")
+pf_pid=""
+
+kc() { kubectl --context "kind-$cluster" "$@"; }
+
+stop_port_forward() { [ -z "$pf_pid" ] || kill "$pf_pid" 2>/dev/null || true; }
+trap stop_port_forward EXIT
+
+start_port_forward() {
+  port=$("$tools_dir/host-port" --free)
+  kc -n "$gitea_ns" port-forward svc/gitea-http "$port:3000" >/dev/null 2>&1 &
+  pf_pid=$!
+  wait_for_api
+}
+
+wait_for_api() {
+  for _ in $(seq 30); do
+    curl -sf "http://localhost:$port/api/v1/version" >/dev/null && return 0
+    sleep 1
+  done
+  echo "Gitea is not reachable - is its release up?" >&2
+  return 1
+}
+
+gitea_api() {
+  local method=$1 path=$2 data=${3:-}
+  curl -sf -u "$gitea_user:$gitea_pass" -X "$method" -H 'Content-Type: application/json' \
+    ${data:+-d "$data"} "http://localhost:$port/api/v1$path"
+}
+
+# Actions off: no runner here, so the GitHub workflows would stay pending on
+# every commit and hide Flux's commit statuses.
+ensure_repo() {
+  gitea_api GET "/repos/$gitea_user/$repo" >/dev/null ||
+    gitea_api POST /user/repos "{\"name\": \"$repo\", \"private\": false}" >/dev/null
+  gitea_api PATCH "/repos/$gitea_user/$repo" '{"has_actions": false}' >/dev/null
+}
+
+receiver_url() {
+  local path
+  path=$(kc -n flux-system get receiver gitea-push -o jsonpath='{.status.webhookPath}' 2>/dev/null)
+  [ -n "$path" ] && echo "http://webhook-receiver.flux-system.svc.cluster.local$path"
+}
+
+wait_for_receiver() {
+  for _ in $(seq 60); do
+    receiver_url && return 0
+    sleep 5
+  done
+  echo "The gitea-push Receiver did not become ready within 5 minutes" >&2
+  return 1
+}
+
+# Tells Flux about each push, so it syncs at once instead of on its next poll.
+ensure_push_hook() {
+  local url hooks
+  url=$(wait_for_receiver)
+  hooks=$(gitea_api GET "/repos/$gitea_user/$repo/hooks")
+  grep -q "$url" <<<"$hooks" && return
+  gitea_api POST "/repos/$gitea_user/$repo/hooks" \
+    "{\"type\": \"gitea\", \"active\": true, \"events\": [\"push\"], \"config\": {\"url\": \"$url\", \"content_type\": \"json\"}}" >/dev/null
+}
+
+# Flux's notification-controller posts each sync result as a commit status
+# (envs/<env>/flux-system/alert-gitea-status.yaml) with this token.
+# Gitea shows a token only when it is made, so a missing Secret means a new one.
+ensure_status_token() {
+  kc -n flux-system get secret "$status_token" >/dev/null 2>&1 && return
+  start_port_forward
+  gitea_api DELETE "/users/$gitea_user/tokens/$status_token" >/dev/null || true
+  gitea_api POST "/users/$gitea_user/tokens" \
+    "{\"name\": \"$status_token\", \"scopes\": [\"write:repository\"]}" |
+    yq -p json '.sha1' | tr -d '\n' |
+    kc -n flux-system create secret generic "$status_token" --from-file=token=/dev/stdin >/dev/null
+}
+
+push() {
+  start_port_forward
+  ensure_repo
+  "$tools_dir/gitops-push" "http://$gitea_user:${gitea_pass//!/%21}@localhost:$port/$gitea_user/$repo.git" "$repo_url"
+}
+
+hook() {
+  start_port_forward
+  ensure_push_hook
+}
+
+case "${1:-}" in
+  push) push ;;
+  hook) hook ;;
+  status-token) ensure_status_token ;;
+  url) echo "$repo_url" ;;
+  login) printf '%s\n%s\n' "$gitea_user" "$gitea_pass" ;;
+  *) echo "Usage: $0 push|hook|status-token|url|login" >&2; exit 2 ;;
+esac

@@ -1,0 +1,45 @@
+# The default Git Server: a bare single-pod Gitea (sqlite). OpenTofu installs
+# it at bootstrap from this chart, version and values (GIT_SERVER=gitea), so
+# Flux can read the local branch from its first sync; then Flux manages it.
+# Repo URL: http://gitea-http.gitea.svc.cluster.local:3000/gitea_admin/ka0s.git
+# Admin login: tools/gitea login (the chart default - a local throwaway)
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: gitea
+  namespace: gitea
+spec:
+  releaseName: gitea
+  interval: 30m
+  chart:
+    spec:
+      chart: gitea
+      version: "12.7.0"
+      sourceRef:
+        kind: HelmRepository
+        name: gitea
+        namespace: flux-system
+  values:
+    postgresql-ha:
+      enabled: false
+    valkey-cluster:
+      enabled: false
+    # One pod on one RWO volume: a rolling update would start the new pod
+    # while the old one still holds sqlite's and the queues' locks.
+    strategy:
+      type: Recreate
+    gitea:
+      config:
+        database:
+          DB_TYPE: sqlite3
+        server:
+          DOMAIN: gitea-http.gitea.svc.cluster.local
+          ROOT_URL: http://gitea-http.gitea.svc.cluster.local:3000/
+          HTTP_PORT: 3000
+        webhook:
+          # Lets the push hook reach the Flux Receiver at its cluster IP
+          ALLOWED_HOST_LIST: private
+    service:
+      http:
+        # The chart's default is headless
+        clusterIP: ""

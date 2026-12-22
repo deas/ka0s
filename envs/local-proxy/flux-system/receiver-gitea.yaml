@@ -1,0 +1,15 @@
+# The Git Server's push hook (tools/gitea): every push reconciles the sync
+# source at once instead of on its next poll. OpenTofu creates the token.
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Receiver
+metadata:
+  name: gitea-push
+  namespace: flux-system
+spec:
+  type: generic
+  secretRef:
+    name: gitea-receiver-token
+  resources:
+    - apiVersion: source.toolkit.fluxcd.io/v1
+      kind: GitRepository
+      name: flux-system

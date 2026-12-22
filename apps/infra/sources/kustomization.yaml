@@ -8,6 +8,7 @@ resources:
   - istio.yaml
   - litmuschaos.yaml
   # - minio.yaml
+  - gitea.yaml
   - grafana.yaml
   - prometheus-community.yaml
   - metrics-server.yaml
