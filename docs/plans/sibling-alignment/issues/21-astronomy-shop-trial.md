@@ -11,6 +11,11 @@ target until this Ticket's answer is decided by a human.
 
 ## Acceptance
 
-- [ ] Astronomy Shop runs on the kind cluster, off on a fresh clone
+- [ ] Astronomy Shop runs on the kind cluster and comes up with every cold rebuild (if it does not fit one node, the `## Answer` says so instead)
 - [ ] One Experiment runs against it and its probes give a verdict
 - [ ] An `## Answer` compares effort, resources and what it shows; the decision goes to the Backlog
+
+## Comments
+
+2026-12-22 — acceptance follows the Trial definition adopted from
+argocd-conductr (commit 9651e4f): a Trial comes up with every cold rebuild.
