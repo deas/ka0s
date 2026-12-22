@@ -25,27 +25,9 @@ terraform {
       source  = "hashicorp/helm"
       version = ">= 3.0.0, < 4.0.0"
     }
-    # Two kubectl providers, deliberately. github.com/deas/terraform-modules is
-    # pinned at ?ref=main and has drifted apart internally: its coredns
-    # module now requires alekc/kubectl (the maintained fork) while its
-    # flux module still requires gavinbunney/kubectl. No single root provider
-    # satisfies both, and terraform matches provider *source*, not schema
-    # compatibility - so each module gets mapped to the one it declares. See the
-    # `providers = { ... }` blocks in main.tf.
-    #
-    # Collapse this back to one entry once the upstream modules agree (alekc is the
-    # right target; the sibling argocd-conductr repo is already alekc-only).
     kubectl = {
-      source  = "gavinbunney/kubectl"
-      version = ">= 1.10.0"
-    }
-    kubectlalekc = {
       source  = "alekc/kubectl"
       version = ">= 2.1.0"
-    }
-    kustomization = {
-      source  = "kbst/kustomization"
-      version = ">= 0.9.0"
     }
     null = {
       source  = "hashicorp/null"

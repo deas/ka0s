@@ -3,10 +3,8 @@ locals {
   client_certificate     = try(kind_cluster.default[0].client_certificate, null)
   client_key             = try(kind_cluster.default[0].client_key, null)
   cluster_ca_certificate = try(kind_cluster.default[0].cluster_ca_certificate, null)
-  kubeconfig             = try(kind_cluster.default[0].kubeconfig, null)
   load_config_file       = try(kind_cluster.default[0].endpoint, null) != null ? false : true
 }
-# TODO: Awesome! three providers, three different env variables for the same thing
 provider "kind" {
 }
 
@@ -31,16 +29,6 @@ provider "kubectl" {
   load_config_file       = local.load_config_file
 }
 
-# Same connection, different provider. See the required_providers comment in
-# versions.tf for why there are two.
-provider "kubectlalekc" {
-  host                   = local.host
-  client_certificate     = local.client_certificate
-  client_key             = local.client_key
-  cluster_ca_certificate = local.cluster_ca_certificate
-  load_config_file       = local.load_config_file
-}
-
 provider "helm" {
   # helm provider v3 turned the nested `kubernetes` block into an attribute
   kubernetes = {
@@ -50,10 +38,4 @@ provider "helm" {
     client_key             = local.client_key
     cluster_ca_certificate = local.cluster_ca_certificate
   }
-}
-
-provider "kustomization" {
-  # KUBECONFIG_PATH
-  # kubeconfig_path = 
-  kubeconfig_raw = local.kubeconfig
 }

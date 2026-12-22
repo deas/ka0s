@@ -1,17 +1,13 @@
 locals {
+  repo_root = abspath("${path.module}/..")
 
-  ssh_keys = try({
-    private = file(var.id_rsa_ro_path)
-    public  = file(var.id_rsa_ro_pub_path)
-  }, null)
+  # Flux is read from the files it manages itself from afterwards (ADR 0002),
+  # so tofu and Flux install the same operator and FluxInstance.
+  flux_operator_docs = [for d in split("\n---\n", file("${local.repo_root}/${var.flux_system_path}/flux-operator.yaml")) : yamldecode(d)]
+  flux_operator_url  = one([for d in local.flux_operator_docs : d.spec.url if d.kind == "OCIRepository"])
+  flux_operator_tag  = one([for d in local.flux_operator_docs : d.spec.ref.tag if d.kind == "OCIRepository"])
+  flux_instance      = yamldecode(file("${local.repo_root}/${var.flux_system_path}/flux-instance.yaml"))
 
-  additional_keys = zipmap(
-    keys(var.additional_keys),
-    [for secret in values(var.additional_keys) :
-      zipmap(
-        keys(secret),
-      [for path in values(secret) : file(path)])
-  ])
   # TODO: Whoa! The ultimate mess. Can we do better?
   cilium_spec         = try(yamldecode(file(var.cilium_helmrelease_path))["spec"], null)
   cilium_version      = try(local.cilium_spec["chart"]["spec"]["version"], null)
@@ -124,10 +120,9 @@ resource "kind_cluster" "default" {
 module "coredns" {
   # version
   # source          = "../../terraform-modules/coredns"
-  source = "github.com/deas/terraform-modules//coredns?ref=main"
+  source = "github.com/deas/terraform-modules//coredns?ref=381857f23ebe471ae34c158ef31382ff58fd1d40"
   hosts  = var.dns_hosts
   count  = var.dns_hosts != null ? 1 : 0
-  # No providers block - inherits the root's alekc/kubectl config by type.
 }
 
 # Bare minimum to get CNI up here (Won't work via flux)
@@ -143,18 +138,35 @@ resource "helm_release" "cilium" {
   # values     = [file("cilium-values.yaml")]
 }
 
-module "flux" {
-  # TODO: Replace kubectl with kustomize in the flux module
-  source = "github.com/deas/terraform-modules//flux?ref=main"
-  # source             = "../../terraform-modules/flux"
-  namespace          = "flux-system"
-  bootstrap_manifest = try(file(var.bootstrap_path), null)
-  kustomization_path = var.flux_kustomization_path
-  tls_key            = local.ssh_keys
-  additional_keys    = local.additional_keys
-  providers = {
-    kubernetes    = kubernetes
-    kubectl       = kubectl
-    kustomization = kustomization
+resource "helm_release" "flux_operator" {
+  name             = "flux-operator"
+  repository       = trimsuffix(local.flux_operator_url, "/flux-operator")
+  chart            = "flux-operator"
+  version          = local.flux_operator_tag
+  namespace        = "flux-system"
+  create_namespace = true
+  depends_on       = [helm_release.cilium]
+  # Flux upgrades it from flux-system/flux-operator.yaml and records the
+  # chart's OCI digest in the version (0.65.0+<digest>).
+  lifecycle {
+    ignore_changes = [version]
   }
+}
+
+# Applied before Flux, e.g. local-proxy's ca-certs ConfigMap that the
+# FluxInstance patches mount (`make create-ca-res`).
+data "kubectl_file_documents" "bootstrap" {
+  count   = var.bootstrap_path != null ? 1 : 0
+  content = file(var.bootstrap_path)
+}
+
+resource "kubectl_manifest" "bootstrap" {
+  for_each   = var.bootstrap_path != null ? data.kubectl_file_documents.bootstrap[0].manifests : {}
+  yaml_body  = each.value
+  depends_on = [helm_release.flux_operator]
+}
+
+resource "kubectl_manifest" "flux_instance" {
+  yaml_body  = yamlencode(local.flux_instance)
+  depends_on = [helm_release.flux_operator, kubectl_manifest.bootstrap]
 }

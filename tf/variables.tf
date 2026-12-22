@@ -12,30 +12,16 @@ variable "kind_cluster_image" {
   default = "kindest/node:v1.33.12"
 }
 
-variable "id_rsa_ro_path" {
-  type    = string
-  default = null
-}
-
-variable "id_rsa_ro_pub_path" {
-  type    = string
-  default = null
-}
-
-variable "additional_keys" {
-  type    = map(any)
-  default = {}
-}
-
 variable "bootstrap_path" {
   type        = string
   default     = null
   description = "Bootstrap path to yaml we apply before flux"
 }
 
-variable "flux_kustomization_path" {
-  type    = string
-  default = "../envs/local/flux-system"
+variable "flux_system_path" {
+  type        = string
+  default     = "envs/local/flux-system"
+  description = "Repo-relative directory holding the Env's flux-operator.yaml and flux-instance.yaml"
 }
 
 variable "dns_hosts" {

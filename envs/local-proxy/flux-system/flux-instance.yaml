@@ -1,0 +1,56 @@
+# Flux itself for the proxy/custom-CA Env (ADR 0002). Same as envs/local's,
+# plus the proxy settings and the host CA bundle (the ca-certs ConfigMap,
+# `make create-ca-res`, applied by OpenTofu) patched into every controller.
+# The operator applies the patches when it installs the controllers, so the
+# first sync already goes through the proxy.
+apiVersion: fluxcd.controlplane.io/v1
+kind: FluxInstance
+metadata:
+  name: flux
+  namespace: flux-system
+spec:
+  distribution:
+    version: "2.10.2"
+    registry: ghcr.io/fluxcd
+  components:
+    - source-controller
+    - kustomize-controller
+    - helm-controller
+    - notification-controller
+  cluster:
+    type: kubernetes
+    networkPolicy: true
+    domain: cluster.local
+  sync:
+    kind: GitRepository
+    url: https://github.com/deas/ka0s.git
+    ref: refs/heads/wip
+    path: envs/local-proxy
+    interval: 1m
+  kustomize:
+    patches:
+      - target:
+          kind: Deployment
+        patch: |
+          - op: add
+            path: /spec/template/spec/containers/0/env/-
+            value:
+              name: HTTPS_PROXY
+              value: http://proxy.local:3128
+          - op: add
+            path: /spec/template/spec/containers/0/env/-
+            value:
+              name: NO_PROXY
+              value: .cluster.local.,.cluster.local,.svc
+          - op: add
+            path: /spec/template/spec/volumes/-
+            value:
+              name: ca-certs
+              configMap:
+                name: ca-certs
+          - op: add
+            path: /spec/template/spec/containers/0/volumeMounts/-
+            value:
+              name: ca-certs
+              mountPath: /etc/ssl/certs/ca-certificates.crt
+              subPath: ca-certificates.crt

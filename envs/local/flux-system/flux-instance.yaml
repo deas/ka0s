@@ -1,0 +1,27 @@
+# Flux itself (ADR 0002). OpenTofu applies this file at bootstrap; from then on
+# Flux manages it. A Flux upgrade is one edit of distribution.version, in step
+# with flux-conductr (a Shared Component).
+apiVersion: fluxcd.controlplane.io/v1
+kind: FluxInstance
+metadata:
+  name: flux
+  namespace: flux-system
+spec:
+  distribution:
+    version: "2.10.2"
+    registry: ghcr.io/fluxcd
+  components:
+    - source-controller
+    - kustomize-controller
+    - helm-controller
+    - notification-controller
+  cluster:
+    type: kubernetes
+    networkPolicy: true
+    domain: cluster.local
+  sync:
+    kind: GitRepository
+    url: https://github.com/deas/ka0s.git
+    ref: refs/heads/wip
+    path: envs/local
+    interval: 1m
