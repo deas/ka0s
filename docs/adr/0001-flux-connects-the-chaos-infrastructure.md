@@ -1,6 +1,6 @@
 # Flux connects the Chaos Infrastructure, not a human or OpenTofu
 
-Status: accepted (2026-12-21), not yet implemented.
+Status: accepted (2026-12-21), implemented (2026-12-22, sibling-alignment 10).
 
 The Baseline includes a connected Chaos Infrastructure: a chaos environment
 that cannot run an Experiment has not reached its Baseline. The Chaos

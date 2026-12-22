@@ -2,7 +2,7 @@
 
 Raw `curl` equivalents for the Litmus Portal REST/GraphQL API, plus assorted
 container/runner one-liners. Scratch notes, not a shipped component; the connect Job
-(sibling-alignment 10) will be the first real API client. The babashka client that
+(`apps/apps/litmus-connect/connect.sh`) is the real API client. The babashka client that
 used to sit in `src/` was deleted - git history has it.
 
 Was `scratch.md` at the repo root.

@@ -60,10 +60,10 @@ only; ordering is expressed with `dependsOn` per component rather than two coars
 "controllers then configs" phases. A single unhealthy component then holds only itself
 non-ready instead of the whole platform.
 
-**The execution plane is deliberately not GitOps-managed.** Litmus 3.x generates the
-Chaos Infrastructure subscriber manifest per-infrastructure with a server-side id and
-access key, so it cannot be committed. `make connect-chaos-infra` is an honest one-shot
-bootstrap instead of a fiction.
+**Flux connects the execution plane** (ADR 0001). Litmus 3.x generates the Chaos
+Infrastructure subscriber manifest per infrastructure with a server-side id and access
+key, so it cannot be committed. A Flux-managed Job (`apps/apps/litmus-connect`)
+connects it instead, and registers this repo as the ChaosHub, on every reconcile.
 
 **The ChaosHub contract is directory names.** `experiments/` and `faults/` are read by
 name, with no manifest declaring the hub - so a wrong name reports zero faults instead
@@ -142,12 +142,9 @@ make -n cluster-up
 Note `make -n` is not fully side-effect-free for the `cluster-*` targets: make executes
 recipe lines containing `$(MAKE)`, so it really does select or create the tofu workspace.
 
-**Nothing executes chaos yet.** Litmus 3.x ships only the control plane; connect an
-execution plane once:
-
-```sh
-LITMUS_PASSWORD=... make connect-chaos-infra
-```
+Once `make test` passes, the Chaos Infrastructure is connected and ChaosCenter lists
+this repo's Experiments: open it with `make open-app` and log in with what
+`make litmus-login` prints.
 
 See [docs/chaos-infrastructure.md](./docs/chaos-infrastructure.md) - there are three
 traps there that each look like something else.
@@ -197,10 +194,9 @@ siblings' too). The ports:
 
 `make all-loadbalancer-services` lists whatever is actually up.
 
-Grafana: `admin` / `prom-operator`. Litmus: `admin` / `litmus` - **but ChaosCenter 3.x
-refuses every API call, including creating the first project, until that initial password
-has been rotated** (`{"error":"default password not updated"}`). See
-[docs/chaos-infrastructure.md](./docs/chaos-infrastructure.md).
+Grafana: `admin` / `prom-operator`. Litmus: `admin` and a password generated per
+cluster, which `make litmus-login` prints (the connect Job rotates the default `litmus`
+away; see [docs/chaos-infrastructure.md](./docs/chaos-infrastructure.md)).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -256,8 +252,6 @@ There are also `TODO` tags in the code - they carry context.
   explicitly. Without it every connected infrastructure CrashLoopBackOffs on
   `Failed to confirm agent ... no such host` while ChaosCenter still shows it
   registered. Note the odd spelling - envconfig splits the `GraphQL` acronym.
-- `litmusctl` ignores `$KUBECONFIG`; it uses the current context in `~/.kube/config`
-  unless `--kubeconfig` is passed. `tools/connect-chaos-infra.sh` always passes it.
 - OpenTofu builds cilium's values with a **shallow** `merge`, so the `hubble` block it
   injects replaces the repo's hubble config wholesale. The OpenTofu-installed cilium
   therefore runs with hubble at chart defaults until Flux adopts the release.

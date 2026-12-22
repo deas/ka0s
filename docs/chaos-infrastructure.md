@@ -2,76 +2,72 @@
 
 LitmusChaos 3.x split what 2.x shipped as one thing into two:
 
-- the **control plane** — ChaosCenter, deployed by Flux from `apps/apps/litmus`
-- the **execution plane** — a *Chaos Infrastructure*, which is **not** GitOps-managed
+- the **control plane**: ChaosCenter, deployed by Flux from `apps/apps/litmus`
+- the **execution plane**: a *Chaos Infrastructure*, connected by a Flux-managed Job
 
 The 2.x `SELF_AGENT` is gone, so **nothing executes chaos until an infrastructure is
-connected**. Until then, `apps/apps/litmus/rbac.yaml` binds to service accounts that
-do not exist.
+connected**.
 
-## Why Flux cannot own this
+## Why a Job and not manifests
 
 The Helm chart no longer ships the `ChaosEngine`/`ChaosExperiment`/`ChaosResult` CRDs,
 the argo workflow controller, chaos-operator, chaos-exporter, or the `argo-chaos` /
 `litmus-admin` service accounts. Those all arrive with a *subscriber manifest* that
 ChaosCenter **generates per infrastructure**, carrying a server-side infra id and
-access key.
+access key. That manifest cannot be committed.
 
-That manifest cannot be committed, which is why this is a one-shot bootstrap script
-rather than something Flux reconciles:
+So Flux runs the act of connecting instead (ADR 0001): `apps/apps/litmus-connect`, a
+Job in its own `litmus-connect` Kustomization after `litmus`. `ttlSecondsAfterFinished`
+removes it a minute after it finishes, so every reconcile (every 5 minutes) runs it
+again. Each run, in `connect.sh`:
 
-```sh
-LITMUS_PASSWORD=... make connect-chaos-infra     # -> tools/connect-chaos-infra.sh
-```
+1. generates the admin password into the `litmus-admin` Secret, once;
+2. logs in with it, or with the default `litmus` and rotates that to it;
+3. creates the `ka0s` environment;
+4. unless an infrastructure named `ka0s` is active and the subscriber Deployment exists,
+   deletes the stale ones, registers a new one and applies its subscriber manifest;
+5. adds the `ka0s` ChaosHub, or points it at the Git Server's Tracked Branch.
 
-`LITMUS_ENDPOINT` defaults to the LoadBalancer IP (from cloud-provider-kind) of `litmus-frontend-service`.
+A deleted subscriber, a wiped ChaosCenter database or a new cluster is repaired on the
+next reconcile (`flux reconcile kustomization litmus-connect` once the Job is gone).
+`make test` checks the result: the infrastructure is active and the hub lists every
+Experiment in `experiments/`. `make litmus-login` prints the admin login.
 
-## Three traps, all of which look like something else
+## Traps, all of which look like something else
 
 ### `CHAOS_GRAPH_QL_ENDPOINT`
 
-The Go default is a hardcoded `http://chaos-litmus-server-service:9002` — i.e. it
+The Go default is a hardcoded `http://chaos-litmus-server-service:9002`, i.e. it
 assumes the Helm release is named `chaos-litmus`. Ours is `litmus`, so
-`apps/apps/litmus/release.yaml` sets it explicitly.
+`apps/apps/litmus/release.yaml` sets it explicitly. It is also the address ChaosCenter
+writes into the subscriber manifest (`SERVER_ADDR`).
 
 Without it the subscriber CrashLoopBackOffs on `Failed to confirm agent … no such
 host` **while ChaosCenter still reports the infra as registered**.
 
 Mind the spelling. The Go field is `ChaosGraphQLEndpoint` with envconfig
-`split_words`, and envconfig splits the acronym — so it is `CHAOS_GRAPH_QL_ENDPOINT`.
+`split_words`, and envconfig splits the acronym, so it is `CHAOS_GRAPH_QL_ENDPOINT`.
 `CHAOS_GRAPHQL_ENDPOINT` is silently ignored.
 
-### The endpoint must be reachable from both sides
+### `registerInfra` needs a `Referer`
 
-It gets baked into the subscriber Deployment. So a `kubectl port-forward` address
-registers fine from your shell and then fails from inside the cluster. Use the
-LoadBalancer IP.
+Without one it answers `unable to parse referer header`, and still stores a
+half-registered infrastructure. The Job sends ChaosCenter's in-cluster URL.
 
-### `litmusctl` ignores `$KUBECONFIG`
-
-It falls back to the current context in `~/.kube/config` and will install the
-execution plane into the wrong cluster without saying so. Always pass
-`--kubeconfig` — `tools/connect-chaos-infra.sh` does.
-
-## ChaosCenter refuses everything until the password is rotated
+### ChaosCenter refuses everything until the password is rotated
 
 3.x rejects *every* authenticated API call, including creating the first project,
-until the initial `admin`/`litmus` password is changed:
+until the initial `admin`/`litmus` password is changed (`{"error":"default password not
+updated"}`). The new one must be 8 to 16 characters with a digit, a lower and an upper
+case letter and a special character. Rotating it creates the admin's `admin-project`.
 
-```json
-{"error":"default password not updated"}
-```
+### The API server's service proxy drops ChaosCenter's token
 
-Change it in the UI, or:
-
-```sh
-curl -s -X POST "$LITMUS_ENDPOINT/auth/update/password" -H "Authorization: Bearer $TOKEN" \
-  -d '{"username":"admin","oldPassword":"litmus","newPassword":"..."}'
-```
+Through `.../services/http:litmus-frontend-service:9091/proxy`, login works but every
+GraphQL call answers `invalid Token`. `make test` therefore asks ChaosCenter at its
+LoadBalancer IP (cloud-provider-kind).
 
 ## Related
 
-- [chaoshub.md](./chaoshub.md) — the hub layout ChaosCenter reads
-- `make apply-litmus-crds` — applies the portal CRDs only, which `litmusctl` needs
-  before it can deploy
-- `docs/plans/chaos-hub/` — open work on the hub side
+- [chaoshub.md](./chaoshub.md): the hub layout ChaosCenter reads
+- [litmus-api.md](./litmus-api.md): raw API notes

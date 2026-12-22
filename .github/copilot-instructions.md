@@ -48,12 +48,14 @@ CI gates: `make fmt` (`tofu fmt`), `make lint` (`tflint`), `make test-unit`, `ma
 
 ## Gotchas that look like something else
 
-- **Nothing executes chaos** until `make connect-chaos-infra` runs — 3.x split
-  ChaosCenter from the execution plane. `CHAOS_GRAPH_QL_ENDPOINT` (note the odd
-  spelling; envconfig splits the acronym) must be set and reachable from *both* your
-  shell and inside the cluster. `litmusctl` ignores `$KUBECONFIG`.
+- **Flux connects the execution plane**: 3.x split ChaosCenter from the Chaos
+  Infrastructure, and the `litmus-connect` Job (ADR 0001) registers it, applies its
+  subscriber manifest and registers the ChaosHub on every reconcile.
+  `CHAOS_GRAPH_QL_ENDPOINT` (note the odd spelling; envconfig splits the acronym) must
+  be set.
 - **ChaosCenter 3.x refuses every authenticated API call** until the initial
-  `admin`/`litmus` password is rotated.
+  `admin`/`litmus` password is rotated; the Job rotates it to a generated one in the
+  `litmus-admin` Secret (`make litmus-login`).
 - **Flux runs postBuild envsubst in strict mode**, so a literal `$VAR` in a vendored
   manifest fails the *whole* Kustomization. The knative operator manifests opt out
   per-resource via `kustomize.toolkit.fluxcd.io/substitute: disabled` patches.

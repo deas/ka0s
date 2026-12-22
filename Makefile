@@ -94,16 +94,12 @@ set-gitops-repo: ## Set gitops repo to NEW_URL (every file naming the current on
 
 ##@ Chaos (Litmus execution plane + scenarios)
 
-LITMUS_VERSION=3.30.0
-LITMUS_CRDS_URL=https://raw.githubusercontent.com/litmuschaos/litmus/$(LITMUS_VERSION)/chaoscenter/manifests/litmus-portal-crds.yml
-
-.PHONY: connect-chaos-infra
-connect-chaos-infra: ## Connect a Chaos Infrastructure (3.x execution plane). Needs LITMUS_PASSWORD.
-	./tools/connect-chaos-infra.sh
-
-.PHONY: apply-litmus-crds
-apply-litmus-crds: ## Apply litmus crds only. This is needed for litmusctl to deploy.
-	$(KUBECTL) apply --server-side -f $(LITMUS_CRDS_URL)
+# Flux connects the Chaos Infrastructure and the ChaosHub (apps/apps/litmus-connect,
+# ADR 0001); the admin password it generated lives in the litmus-admin Secret.
+.PHONY: litmus-login
+litmus-login: ## Print the ChaosCenter admin user and its generated password, one per line
+	@$(KUBECTL) -n $(LITMUS_NS) get secret litmus-admin -o jsonpath='{.data.username}' | base64 -d; echo
+	@$(KUBECTL) -n $(LITMUS_NS) get secret litmus-admin -o jsonpath='{.data.password}' | base64 -d; echo
 
 .PHONY: apply-mesh-sock-shop
 apply-mesh-sock-shop: ## Apply istio meshed sock shop (APP_FLAVOR: weak or resilient)

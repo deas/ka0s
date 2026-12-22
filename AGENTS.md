@@ -59,10 +59,11 @@ manifest provably cannot be committed (the Litmus execution plane — see below)
   with `make render-app-manifests`.
 
 - `test/` — the Baseline check (Go, Ginkgo), ported from flux-conductr: a pure
-  verdict (`baseline.go`) with unit tests, and the live gather (`cluster_test.go`).
+  verdict (`baseline.go`) with unit tests, and the live gather (`cluster_test.go`, and
+  `chaoscenter_test.go`, which asks ChaosCenter at its LoadBalancer IP).
 
-- `tools/` — helper Bash scripts (`validate.sh`, `connect-chaos-infra.sh`,
-  `flux-bootstrap.sh`, `gen-keys.sh`, …).
+- `tools/` — helper Bash scripts (`validate.sh`, `gitea`, `gitops-push`,
+  `cloud-provider-kind`, `gen-keys.sh`, …).
 
 - `tf/` — the OpenTofu module: the cluster-lifecycle **engine**. The root `Makefile`'s
   `cluster-*` targets are the human front door that wrap it.
@@ -198,18 +199,20 @@ operator refuses to start with `kubernetes version "1.33.12" is not compatible, 
 least "1.34.0-0"`. Re-check the `substitute: disabled` patch list with
 `grep -n '\$' operator-*.yaml` on every bump. Tracked in `docs/plans/knative/`.
 
-## The Litmus execution plane is not GitOps-managed
+## Flux connects the Litmus execution plane
 
 3.x split ChaosCenter (control plane, deployed by Flux) from the **Chaos
 Infrastructure** (execution plane), whose subscriber manifest ChaosCenter generates
-per-infrastructure with a server-side id and access key. It cannot be committed, so
-`make connect-chaos-infra` is a one-shot bootstrap rather than something Flux owns.
-Until it runs, nothing executes chaos.
+per infrastructure with a server-side id and access key. It cannot be committed, so a
+Flux-managed Job connects it (ADR 0001): `apps/apps/litmus-connect`, its own
+`litmus-connect` Kustomization after `litmus`. TTL'd, it runs again on every reconcile
+and does nothing when connected. It generates the admin password into the
+`litmus-admin` Secret (`make litmus-login`), rotates the default to it, registers the
+`ka0s` infrastructure and applies its subscriber manifest when none is active, and
+points the `ka0s` ChaosHub at the Git Server's Tracked Branch. `make test` checks both.
 
-Three traps that all look like something else — the `CHAOS_GRAPH_QL_ENDPOINT` spelling,
-endpoint reachability from *both* sides, and `litmusctl` ignoring `$KUBECONFIG` — are
-written up in [docs/chaos-infrastructure.md](docs/chaos-infrastructure.md). Read that
-before debugging a subscriber.
+The registration is server-side state the Job keeps in line, so never connect by hand.
+The traps behind it are in [docs/chaos-infrastructure.md](docs/chaos-infrastructure.md).
 
 ## Common commands
 
@@ -223,7 +226,7 @@ before debugging a subscriber.
 | `make open-app` | Open the Litmus portal |
 | `make gitea-push` | Push the current branch's commits to the in-cluster Gitea (the edit loop) |
 | `make gitops-push` | Push to another Git Server (`PUSH_URL`, `REPO_URL`) |
-| `make connect-chaos-infra` | Connect the execution plane (needs `LITMUS_PASSWORD`) |
+| `make litmus-login` | Print the ChaosCenter admin user and its generated password |
 | `make render-app-manifests` | Re-render `app-manifest/` from the sock-shop overlays |
 | `make test` | The Baseline check against `kind-$KIND_CLUSTER` (from the `ENV`'s tfvars; `BASELINE_SETTLE_TIMEOUT`, default 20m) |
 | `make test-unit` | The Baseline check's unit tests (no cluster; CI gate) |
@@ -267,9 +270,7 @@ the siblings.
 everything pinned in `.tool-versions` (`sops`, `tflint`, `opentofu`, `flux2`,
 `kubeconform`, `kustomize`, `yq`, `helm`, `go`, `kubectl`, `gh`, `istioctl`). The shared
 tools carry flux-conductr's exact pins; `istioctl` follows ka0s's own Istio version.
-There is no nix flake. `make` and `docker` come from the host. `litmusctl` is not
-pinned (no fetchable binaries); `tools/connect-chaos-infra.sh` needs it until the
-connect Job replaces that script (sibling-alignment 10).
+There is no nix flake. `make` and `docker` come from the host.
 
 `validate.sh` wants **mikefarah `yq` (`yq-go`)**, not the python `yq` jq-wrapper — the
 syntax differs and the script fails confusingly on the wrong one. `.tool-versions`
@@ -302,8 +303,8 @@ first repo fetch already goes through the proxy.
 cloud-provider-kind (`tools/cloud-provider-kind`, started by `make cluster-up`, shared
 with the siblings) gives each `LoadBalancer` Service its own IP;
 `make all-loadbalancer-services` lists them. Litmus portal `9091`, litmus server `9002`, Grafana `3000`, Zipkin `9411`, Kiali `20001`.
-Default creds: Grafana `admin`/`prom-operator`, Litmus `admin`/`litmus` — but see the
-password-rotation note in [docs/chaos-infrastructure.md](docs/chaos-infrastructure.md).
+Creds: Grafana `admin`/`prom-operator`; Litmus `admin` and the per-cluster password the
+connect Job generated (`make litmus-login`).
 
 ## Known rough edges
 

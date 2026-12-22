@@ -1,7 +1,10 @@
 # This repo as a ChaosHub
 
 The repo root doubles as a LitmusChaos ChaosHub. ChaosCenter clones it and reads
-exactly two trees; nothing else in the repo is visible to it.
+exactly two trees; nothing else in the repo is visible to it. The connect Job registers
+it as the `ka0s` hub from the Git Server's Tracked Branch
+([chaos-infrastructure.md](./chaos-infrastructure.md)), and `make test` fails when the
+hub lists fewer Experiments than `experiments/` holds.
 
 There is **no manifest declaring the hub** — the directory names *are* the contract
 (see `chaoscenter/graphql/server/pkg/chaoshub/` upstream):
