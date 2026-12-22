@@ -180,7 +180,9 @@ split. Load-bearing edges:
 - `knative-config` (the `KnativeEventing` CR) depends on `infra-knative` (the operator)
 
 `apps/apps/sock-shop` deliberately gets **no** Kustomization — the chaos workflow
-deploys and removes it.
+deploys and removes it. It is meshed (its Namespace has `istio-injection: enabled`,
+ADR 0003), which relies on cilium's `socketLB.hostNamespaceOnly: true`; Kiali reads
+kube-prometheus-stack's Prometheus.
 
 `postBuild.substitute` is on every `infra-*` Kustomization and **off** the app ones.
 The variables themselves are vestigial, but strict-mode envsubst is what the
