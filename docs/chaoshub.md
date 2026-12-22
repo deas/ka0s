@@ -8,7 +8,8 @@ hub lists fewer Experiments than `experiments/` holds.
 
 The sock-shop Experiment takes its target from the same place: its steps clone the
 `repoURL` parameter at `appBranch` and apply `app-manifest/<appFlavour>-sock-shop.yaml`
-and `apps/apps/loadtest/locust.yaml` from that clone. `repoURL` names GitHub in the
+from that clone. The load comes from Locust, a Core app Flux runs
+(`apps/apps/loadtest`); the Experiment only waits for it before the first Fault. `repoURL` names GitHub in the
 checkout; on Gitea's copy `make gitea-push` rewrites it with the Flux and hub URLs, so
 one commit gives the ChaosHub, the target and the cluster config. The Workflow runs
 as `argo-chaos`, which `apps/apps/litmus/rbac.yaml` lets deploy and delete the target.

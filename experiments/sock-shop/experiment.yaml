@@ -74,8 +74,6 @@ spec:
             template: delete-application
             # Blows up. Issue with litmus?
             # when: "{{workflow.parameters.appFlavour}} != ''"
-          - name: delete-loadtest
-            template: delete-loadtest
 
     - name: install-application
       #inputs:
@@ -569,79 +567,19 @@ spec:
       #container:
       #  image: litmuschaos/litmus-app-deployer:latest
       #  args: ["-namespace={{workflow.parameters.appNamespace}}","-typeName=resilient","-operation=delete", "-app=sock-shop"]
+    # Locust is Core (apps/apps/loadtest): Flux runs it all the time, and it
+    # drives the target through the Gateway as soon as it is up. This step only
+    # waits for it, so no Fault starts before the load does.
     - name: load-test
-      volumes:
-        - name: src
-          emptyDir: {}
-      initContainers:
-      - name: git
-        image: bitnami/git:latest
-        command: [sh, -c]
-        args:
-          - |
-            set -e
-            export GIT_SSL_NO_VERIFY=true
-            if [ -n "{{workflow.parameters.httpsProxy}}" ] ; then
-              export HTTPS_PROXY={{workflow.parameters.httpsProxy}}
-            fi
-            git clone -b {{workflow.parameters.appBranch}} --depth 1 {{workflow.parameters.repoURL}} /src/ka0s
-        mirrorVolumeMounts: true
       container:
         image: litmuschaos/k8s:latest
         command: [sh, -c]
         args:
           - |
             set -e
-            export GIT_SSL_NO_VERIFY=true
             export KUBERNETES_SERVICE_HOST=kubernetes.default.svc.cluster.local
-            export NO_PROXY=.cluster.local
-            if [ -n "{{workflow.parameters.httpsProxy}}" ] ; then
-              export HTTPS_PROXY={{workflow.parameters.httpsProxy}}
-            fi
-            kubectl apply -f /src/ka0s/apps/apps/loadtest/locust.yaml
-            kubectl -n loadtest --timeout=300s wait --for=condition=available deployment --all
-        volumeMounts:
-          - name: src
-            mountPath: /src
-      #  image: litmuschaos/litmus-app-deployer:latest
-      #  args: ["-namespace=loadtest", "-app=loadtest"]
+            kubectl -n loadtest --timeout=300s wait --for=condition=available deployment/load-test
 
-    - name: delete-loadtest
-      volumes:
-        - name: src
-          emptyDir: {}
-      initContainers:
-      - name: git
-        image: bitnami/git:latest
-        command: [sh, -c]
-        args:
-          - |
-            set -e
-            export GIT_SSL_NO_VERIFY=true
-            if [ -n "{{workflow.parameters.httpsProxy}}" ] ; then
-              export HTTPS_PROXY={{workflow.parameters.httpsProxy}}
-            fi
-            git clone -b {{workflow.parameters.appBranch}} --depth 1 {{workflow.parameters.repoURL}} /src/ka0s
-        mirrorVolumeMounts: true
-      container:
-        image: litmuschaos/k8s:latest
-        command: [sh, -c]
-        args:
-         - |
-           set -e
-           export GIT_SSL_NO_VERIFY=true
-           export KUBERNETES_SERVICE_HOST=kubernetes.default.svc.cluster.local
-           export NO_PROXY=.cluster.local
-           if [ -n "{{workflow.parameters.httpsProxy}}" ] ; then
-              export HTTPS_PROXY={{workflow.parameters.httpsProxy}}
-           fi
-           kubectl delete -f /src/ka0s/apps/apps/loadtest/locust.yaml
-        volumeMounts:
-          - name: src
-            mountPath: /src
-        # image: litmuschaos/litmus-app-deployer:latest
-        # args: ["-namespace=loadtest","-operation=delete", "-app=loadtest"]
-    
     # 3.x calls this step cleanup-chaos-resources.
     - name: cleanup-chaos-resources
       container:

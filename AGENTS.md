@@ -49,9 +49,10 @@ manifest provably cannot be committed (the Litmus execution plane — see below)
   A component gets an `envs/<class>/` overlay only when it actually varies per cluster —
   none currently do.
 
-- `apps/apps/<app>/` — workloads: `litmus`, `monitoring`, `knative`, `doom`, and
-  `sock-shop` as `base/` + `flavours/{weak,resilient}/`. Dormant: `loadtest` (becomes
-  Core in sibling-alignment 13).
+- `apps/apps/<app>/` — workloads: `litmus`, `monitoring`, `loadtest` (Locust, Core: it
+  browses sock-shop through the Gateway all the time; its locustfile is a
+  `configMapGenerator` source), `knative`, `doom`, and `sock-shop` as
+  `base/` + `flavours/{weak,resilient}/`.
 
 - `experiments/`, `faults/` — the ChaosHub. **The directory names are the contract**;
   do not restructure them. See [docs/chaoshub.md](docs/chaoshub.md).
@@ -251,7 +252,6 @@ re-run the target, commit the result:
 
 ```sh
 make create-dashboard-configmaps           # dashboards/sock-shop -> apps/infra/observability/configmap-dashboards-sock-shop.yaml
-make create-locust-configmap               # apps/apps/loadtest/locustfile.py (prints to stdout)
 make render-app-manifests                  # apps/apps/sock-shop/flavours/* -> app-manifest/
 ```
 
@@ -308,15 +308,13 @@ Every UI is a listener of the one `Gateway` (`apps/infra/gateway`), served by Is
 (ADR 0003), as in the siblings; its proxy's `LoadBalancer` Service gets an IP from
 cloud-provider-kind (`tools/cloud-provider-kind`, started by `make cluster-up`, shared
 with the siblings). `make cluster-urls` prints each with its login. Listeners: Litmus
-portal `9091`, Grafana `3000`, Kiali `20001`, Hubble UI `8080`, Gitea `3030`, sock-shop
+portal `9091`, Grafana `3000`, Kiali `20001`, Hubble UI `8080`, Zipkin `9411`, Gitea `3030`, Locust `8089`, sock-shop
 `8079` (while a run has it deployed). Routes of Components that come and go live with them:
-Litmus's in `apps/apps/litmus`, sock-shop's in its manifest. A new UI gets a listener and
+Litmus's in `apps/apps/litmus`, Locust's in `apps/apps/loadtest`, sock-shop's in its manifest. A new UI gets a listener and
 an `HTTPRoute`, not a `LoadBalancer` Service.
 
 ## Known rough edges
 
-- `apps/apps/loadtest/` is dormant — no `envs/*` entry references it yet
-  (sibling-alignment 13).
 - Experiments needing `/var/run/docker.sock` do not work on containerd (`disk-fill` is
   commented out of the sock-shop workflow for this reason).
 - Open work is in `docs/plans/` and `docs/TODO.md` (below) and as `TODO` comments

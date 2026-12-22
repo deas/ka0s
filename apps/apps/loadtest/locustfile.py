@@ -1,9 +1,10 @@
-# locust --host http://172.18.255.202 -f ./locustfile.py --headless
-# locust --host http://front-end.sock-shop.svc.cluster.local -f /config/locustfile.py --clients 5 --hatch-rate 5 --num-request 100 --no-web
+# Browses sock-shop like a shopper. Runs as the Core Locust (locust.yaml), which
+# kustomize mounts it into (configMapGenerator); try it locally with
+#   locust -f locustfile.py --host http://<Gateway IP>:8079   (make cluster-urls)
 
 import base64
 
-from locust import HttpUser, TaskSet, task, constant
+from locust import HttpUser, TaskSet, task, between
 from random import randint, choice
 
 
@@ -27,11 +28,7 @@ class WebTasks(TaskSet):
 
 
 class Web(HttpUser):
-    tasks = {WebTasks:2}
-    # wait_time = constant(5)    
-    # task_set = WebTasks
-    min_wait = 0
-    max_wait = 0
-    #@task
-    #def my_task(self):
-    #    pass
+    tasks = {WebTasks: 2}
+    # Steady, light traffic: enough for the probes, Kiali and traces to measure,
+    # little enough for one kind node that also runs the Faults.
+    wait_time = between(1, 3)

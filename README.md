@@ -81,7 +81,7 @@ of failing loudly. Do not restructure them casually.
 - Istio Eventing/Serving/Tracing (zipkin)
 - Cilium
 - Knative
-- [Locust](https://locust.io/) load testing (supporting the UI)
+- [Locust](https://locust.io/) load, always on: it browses sock-shop through the Gateway, its UI is a listener
 - Portal API usage examples
 - Support for deployment in proxy/custom CA environments
 - Flux + OpenTofu deployment
@@ -196,6 +196,7 @@ the siblings' too). No host names or DNS: `http://<that IP>:<port>`.
 | `hubble-ui` | `8080` | Hubble UI (Cilium flows) | none |
 | `zipkin` | `9411` | Zipkin (tracing; Tempo replaces it) | none |
 | `gitea` | `3030` | Gitea, the in-cluster Git Server | the `gitea_admin` user `tools/gitea login` prints |
+| `locust` | `8089` | Locust, the load on sock-shop | none |
 | `sock-shop` | `8079` | The Experiment's target, while a run has it deployed | none |
 
 `make cluster-urls` prints each listener's URL with its login, read from the cluster.

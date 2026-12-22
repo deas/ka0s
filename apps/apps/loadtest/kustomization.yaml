@@ -1,4 +1,11 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+namespace: loadtest
 resources:
   - locust.yaml
+  - httproute.yaml
+# The locustfile is the source; its hash in the name rolls Locust on a change.
+configMapGenerator:
+  - name: locust
+    files:
+      - locustfile.py

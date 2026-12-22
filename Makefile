@@ -129,10 +129,6 @@ create-dashboard-configmaps: ## Create dashboard ConfigMaps
 	@echo "Make sure to add label for grafana sidecar"
 	@echo
 
-.PHONY: create-locust-configmap
-create-locust-configmap: ## Create locust ConfigMap (prints to stdout)
-	@$(KUBECTL) -n loadtest create configmap locust --from-file=locustfile.py=./apps/apps/loadtest/locustfile.py -o yaml --dry-run=client
-
 # app-manifest/ is pre-rendered because the litmus runner image has no kustomize
 # or git - experiments/sock-shop/experiment.yaml applies these files directly.
 .PHONY: render-app-manifests

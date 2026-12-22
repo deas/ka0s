@@ -65,6 +65,25 @@ spec:
   prune: true
   timeout: 5m0s
 ---
+# The Core load generator (sibling-alignment 13): it reaches sock-shop and is
+# reached through the Gateway.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: loadtest
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  dependsOn:
+    - name: infra-gateway # the Gateway its route attaches to and it sends to
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/apps/loadtest
+  prune: true
+  wait: true
+  timeout: 5m0s
+---
 # The KnativeEventing CR - needs the operator from infra-knative to be up, which
 # is what that Kustomization's `wait: true` guarantees.
 apiVersion: kustomize.toolkit.fluxcd.io/v1

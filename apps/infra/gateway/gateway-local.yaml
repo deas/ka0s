@@ -4,7 +4,8 @@
 # host, gives the proxy's LoadBalancer Service an IP on the kind network.
 # One listener per UI, so no host name or DNS is needed: http://<that IP>:<port>
 # (`make cluster-urls`). The routes of Components that come and go with their
-# owner live with it: Litmus's in apps/apps/litmus, sock-shop's in its manifest.
+# owner live with it: Litmus's in apps/apps/litmus, Locust's in apps/apps/loadtest,
+# sock-shop's in its manifest.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -49,6 +50,13 @@ spec:
     - name: gitea
       protocol: HTTP
       port: 3030
+      allowedRoutes:
+        namespaces:
+          from: All
+    # the Core load generator's UI (apps/apps/loadtest)
+    - name: locust
+      protocol: HTTP
+      port: 8089
       allowedRoutes:
         namespaces:
           from: All
