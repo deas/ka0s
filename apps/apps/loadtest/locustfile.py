@@ -25,7 +25,7 @@ class WebTasks(TaskSet):
         self.client.get("/")
         self.client.get("/login", headers={"Authorization":"Basic %s" % base64string})
         self.client.get("/category.html")
-        self.client.get("/detail.html?id={}".format(item_id))
+        self.client.get("/detail.html?id={}".format(item_id), name="/detail.html?id=[id]")
         self.client.delete("/cart")
         self.client.post("/cart", json={"id": item_id, "quantity": 1})
         self.client.get("/basket.html")
