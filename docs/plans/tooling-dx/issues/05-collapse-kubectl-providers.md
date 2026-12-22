@@ -1,6 +1,6 @@
 # Collapse the two kubectl providers back to one
 
-Status: needs-triage
+Status: done
 Blocked by: none
 
 `tf/versions.tf` declares **both** `gavinbunney/kubectl` and `alekc/kubectl`.
@@ -19,3 +19,9 @@ Fix upstream (alekc is the right target - it is the maintained fork, and
 argocd-conductr is already alekc-only), then collapse this to one entry. Pinning
 the module `ref` to something other than `main` would also stop this class of
 surprise.
+
+## Comments
+
+2026-12-22 — done by sibling-alignment 05: the flux module, the only
+gavinbunney/kubectl user, is gone. `tf/` has one kubectl provider (alekc), and
+the coredns module is pinned to flux-conductr's ref instead of `main`.

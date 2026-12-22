@@ -147,20 +147,6 @@ LITMUS_PASSWORD=... make connect-chaos-infra
 See [docs/chaos-infrastructure.md](./docs/chaos-infrastructure.md) - there are three
 traps there that each look like something else.
 
-Alternatively, you can bootstrap or even upgrade an existing cluster (be sure to have the
-current kubecontext set properly, and check `flux --version`):
-
-```sh
-./tools/flux-bootstrap.sh
-```
-
-Optionally generate ssh deployment keys and add the public key to your repo:
-
-```sh
-make gen-keys
-make gh-add-deploy-key
-```
-
 ### Proxy / Custom CA support
 
 We aim at supporting environments requiring a proxy (including custom CA certificate

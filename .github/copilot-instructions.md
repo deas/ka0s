@@ -12,9 +12,10 @@ State is **declarative**: edit manifests, commit, let Flux reconcile. Do not
 `kubectl apply` to mutate cluster state except during bootstrap, or where a manifest
 provably cannot be committed (the Litmus execution plane).
 
-Flux is **self-managing**: `envs/local/` has no `kustomization.yaml`, so Flux
-auto-generates one from every `.yaml` below it — including `flux-system/gotk-*.yaml`.
-Patching the live `GitRepository` URL reverts within a minute; change it in git.
+Flux is **self-managing**: the Flux Operator installs it from
+`envs/<env>/flux-system/flux-instance.yaml`, and Flux reconciles that directory too
+(ADR 0002). A Flux upgrade is one version edit there; patching the live sync URL
+reverts, so change it in git.
 
 ## Layout
 

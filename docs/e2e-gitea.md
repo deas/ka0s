@@ -1,20 +1,20 @@
 # Testing a change end to end, without a reachable remote
 
 There is no CI job that actually reconciles this repo (see
-`docs/plans/ci-testing/issues/02-stale-e2e-workflow.md`), and `flux bootstrap` needs a git
-remote it can reach. To exercise the real `GitRepository → Kustomization →
+`docs/plans/ci-testing/issues/02-stale-e2e-workflow.md`), and Flux needs a git remote it
+can reach. sibling-alignment 06 replaces this procedure with a permanent in-cluster
+Gitea. To exercise the real `GitRepository → Kustomization →
 HelmRelease` path without pushing anywhere public, run a Gitea **inside** the test
 cluster and point Flux at it.
 
 ## Why patching the live object is not enough
 
-`envs/local/` has **no** `kustomization.yaml`, so Flux auto-generates one from every
-`.yaml` below it — including `flux-system/gotk-*.yaml`. That is what makes Flux
-self-managing: it reapplies its own components and, critically, the `GitRepository`
-URL from `gotk-sync.yaml` on every reconcile.
+Flux reconciles `envs/local/flux-system/` like any other path (ADR 0002), so it
+reapplies its own `FluxInstance` and, with it, the sync `GitRepository` URL from
+`flux-instance.yaml` on every reconcile.
 
 So `kubectl patch`ing that URL is pointless. It reverts within a minute and Flux
-silently goes back to reconciling upstream `main`. The URL has to change **in git**,
+silently goes back to reconciling upstream. The URL has to change **in git**,
 in the copy you push.
 
 ## Procedure
@@ -32,17 +32,16 @@ in the copy you push.
 3. Copy the **working tree** (not a `git clone`, so uncommitted changes are covered)
    into a scratch dir, `git init`, commit, and push via `kubectl port-forward`.
 
-4. In the *pushed copy only*, rewrite the `GitRepository` URL in
-   `envs/local/flux-system/gotk-sync.yaml` to the in-cluster Gitea service.
+4. In the *pushed copy only*, rewrite `spec.sync.url` in
+   `envs/local/flux-system/flux-instance.yaml` to the in-cluster Gitea service.
 
-5. Apply the bootstrap:
+5. Install the Flux Operator, then apply that `FluxInstance`:
 
    ```sh
-   kustomize build envs/local/flux-system | kubectl apply --server-side -f -
+   helm install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
+     --version 0.65.0 -n flux-system --create-namespace
+   kubectl apply -f <pushed copy>/envs/local/flux-system/flux-instance.yaml
    ```
-
-   **Twice.** The first pass installs the CRDs, and the CRs in the same apply fail
-   with "ensure CRDs are installed first".
 
 6. Watch it converge:
 

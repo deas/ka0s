@@ -1,6 +1,6 @@
 # Flux is installed and self-managed by the Flux Operator, not `flux bootstrap`
 
-Status: accepted (2026-12-21), not yet implemented. Duplicated from
+Status: accepted (2026-12-21), implemented (2026-12-22, sibling-alignment 05). Duplicated from
 `flux-conductr`'s ADR 0002 so ka0s and its Flux sibling install Flux the same
 way.
 
