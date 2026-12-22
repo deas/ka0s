@@ -13,7 +13,11 @@ class WebTasks(TaskSet):
     @task
     def load(self):
         base64string = base64.b64encode(bytes('user:password', 'utf-8')).decode("ascii")
-        catalogue = self.client.get("/catalogue").json()
+        response = self.client.get("/catalogue")
+        if not response.ok:
+            # no target between Experiment runs: counted as a failure, no traceback
+            return
+        catalogue = response.json()
         category_item = choice(catalogue)
         item_id = category_item["id"]
 
