@@ -191,10 +191,10 @@ spec:
                                 responseCode: "200"
                           mode: "Continuous"
                           runProperties:
-                            probeTimeout: 500
-                            interval: 1
+                            probeTimeout: "500ms"
+                            interval: "1s"
                             retry: 2
-                            probePollingInterval: 1
+                            probePollingInterval: "1s"
                         - name: "check-benchmark"
                           type: "cmdProbe"
                           cmdProbe/inputs:
@@ -205,10 +205,10 @@ spec:
                               value: "100"
                           mode: "Edge"
                           runProperties:
-                            probeTimeout: 500
-                            interval: 1
+                            probeTimeout: "500ms"
+                            interval: "1s"
                             retry: 2
-                            initialDelaySeconds: 10
+                            initialDelay: "10s"
                         components:
                           env:
                             #number of cpu cores to be consumed
@@ -266,10 +266,10 @@ spec:
                                 responseCode: "200"
                           mode: "Continuous"
                           runProperties:
-                            probeTimeout: 500
-                            interval: 1
+                            probeTimeout: "500ms"
+                            interval: "1s"
                             retry: 2
-                            probePollingInterval: 1
+                            probePollingInterval: "1s"
                         - name: "check-benchmark"
                           type: "cmdProbe"
                           cmdProbe/inputs:
@@ -280,10 +280,10 @@ spec:
                               value: "100"
                           mode: "Edge"
                           runProperties:
-                            probeTimeout: 500
-                            interval: 1
+                            probeTimeout: "500ms"
+                            interval: "1s"
                             retry: 2
-                            initialDelaySeconds: 10
+                            initialDelay: "10s"
                         components:
                           env:
                             - name: CONTAINER_RUNTIME
@@ -342,10 +342,10 @@ spec:
                                 responseCode: "200"
                           mode: "Continuous"
                           runProperties:
-                            probeTimeout: 500
-                            interval: 12
+                            probeTimeout: "500ms"
+                            interval: "12s"
                             retry: 3
-                            probePollingInterval: 1
+                            probePollingInterval: "1s"
                         - name: "check-benchmark"
                           type: "cmdProbe"
                           cmdProbe/inputs:
@@ -356,10 +356,10 @@ spec:
                               value: "100"
                           mode: "Edge"
                           runProperties:
-                            probeTimeout: 500
-                            interval: 1
+                            probeTimeout: "500ms"
+                            interval: "1s"
                             retry: 2
-                            initialDelaySeconds: 2
+                            initialDelay: "2s"
                         components:
                           env:
                             - name: TOTAL_CHAOS_DURATION
@@ -415,10 +415,10 @@ spec:
                                 responseCode: "200"
                           mode: "Continuous"
                           runProperties:
-                            probeTimeout: 500
-                            interval: 12
+                            probeTimeout: "500ms"
+                            interval: "12s"
                             retry: 3
-                            probePollingInterval: 1
+                            probePollingInterval: "1s"
                         - name: "check-benchmark"
                           type: "cmdProbe"
                           cmdProbe/inputs:
@@ -429,10 +429,10 @@ spec:
                               value: "100"
                           mode: "Edge"
                           runProperties:
-                            probeTimeout: 500
-                            interval: 1
+                            probeTimeout: "500ms"
+                            interval: "1s"
                             retry: 2
-                            initialDelaySeconds: 2
+                            initialDelay: "2s"
                         components:
                           env:
                             - name: CONTAINER_RUNTIME
@@ -490,10 +490,10 @@ spec:
                             operation: "present"
                           mode: "Continuous"
                           runProperties:
-                            probeTimeout: 500
-                            interval: 1
+                            probeTimeout: "500ms"
+                            interval: "1s"
                             retry: 1
-                            probePollingInterval: 1
+                            probePollingInterval: "1s"
                         - name: "check-benchmark"
                           type: "cmdProbe"
                           cmdProbe/inputs:
@@ -504,10 +504,10 @@ spec:
                               value: "100"
                           mode: "Edge"
                           runProperties:
-                            probeTimeout: 500
-                            interval: 1
+                            probeTimeout: "500ms"
+                            interval: "1s"
                             retry: 2
-                            initialDelaySeconds: 1
+                            initialDelay: "1s"
                         components:
                           env:
                             - name: CONTAINER_RUNTIME
