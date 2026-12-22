@@ -180,24 +180,28 @@ mechanism to patch the `coredns` `ConfigMap`, which comes in handy behind a prox
 
 ### Access
 
-Every `LoadBalancer` Service gets its own IP on the kind network from
-[cloud-provider-kind](https://github.com/kubernetes-sigs/cloud-provider-kind), a helper on
-the host that `make cluster-up` starts (one instance serves every kind cluster, the
-siblings' too). The ports:
+Every UI is one listener of the cluster's single `Gateway` (`apps/infra/gateway`), as in
+the siblings, but served by Istio rather than Envoy Gateway
+([ADR 0003](./docs/adr/0003-keep-istio-and-kiali.md)): edge traffic to the meshed target
+stays in the mesh and shows in Kiali. The Gateway's proxy gets an IP on the kind network
+from [cloud-provider-kind](https://github.com/kubernetes-sigs/cloud-provider-kind), a
+helper on the host that `make cluster-up` starts (one instance serves every kind cluster,
+the siblings' too). No host names or DNS: `http://<that IP>:<port>`.
 
-| Port | Service |
-| --- | --- |
-| `9091` | Litmus Portal |
-| `9002` | Litmus Server (for remote agents) |
-| `3000` | Grafana |
-| `9411` | Zipkin (Mesh/Tracing) |
-| `20001` | Kiali (Mesh/Istio) |
+| Listener | Port | UI | Login |
+| --- | --- | --- | --- |
+| `litmus` | `9091` | Litmus Portal (ChaosCenter) | `admin` and a password generated per cluster |
+| `grafana` | `3000` | Grafana | from the `prometheus-grafana` Secret |
+| `kiali` | `20001` | Kiali (the mesh) | a token: `kubectl -n istio-system create token kiali` |
+| `hubble-ui` | `8080` | Hubble UI (Cilium flows) | none |
+| `zipkin` | `9411` | Zipkin (tracing; Tempo replaces it) | none |
+| `gitea` | `3030` | Gitea, the in-cluster Git Server | the `gitea_admin` user `tools/gitea login` prints |
+| `sock-shop` | `8079` | The Experiment's target, while a run has it deployed | none |
 
-`make all-loadbalancer-services` lists whatever is actually up.
-
-Grafana: `admin` / `prom-operator`. Litmus: `admin` and a password generated per
-cluster, which `make litmus-login` prints (the connect Job rotates the default `litmus`
-away; see [docs/chaos-infrastructure.md](./docs/chaos-infrastructure.md)).
+`make cluster-urls` prints each listener's URL with its login, read from the cluster.
+`make open-app` opens the portal; `make litmus-login` prints its login (the connect Job
+rotates the default `litmus` away; see
+[docs/chaos-infrastructure.md](./docs/chaos-infrastructure.md)).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

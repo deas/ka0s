@@ -1,6 +1,7 @@
 # ka0s keeps Istio and Kiali, which its siblings deleted
 
-Status: accepted (2026-12-21), not yet implemented.
+Status: accepted (2026-12-21). Istio as the Gateway API implementation is in
+(sibling-alignment 08); the meshed target by default is not yet (12).
 
 `flux-conductr` deleted Istio, Kiali and Zipkin as superseded by Cilium, Hubble
 and the Envoy Gateway, and `argocd-conductr` never ran them. Both siblings only

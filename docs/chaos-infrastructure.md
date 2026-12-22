@@ -64,8 +64,8 @@ case letter and a special character. Rotating it creates the admin's `admin-proj
 ### The API server's service proxy drops ChaosCenter's token
 
 Through `.../services/http:litmus-frontend-service:9091/proxy`, login works but every
-GraphQL call answers `invalid Token`. `make test` therefore asks ChaosCenter at its
-LoadBalancer IP (cloud-provider-kind).
+GraphQL call answers `invalid Token`. `make test` therefore asks ChaosCenter through the
+Gateway's `litmus` listener (`make cluster-urls`).
 
 ## Related
 
