@@ -24,4 +24,10 @@ spec:
     deployment:
       # ClusterIP: reached through the Gateway (apps/infra/gateway)
       service_type: ClusterIP
+    external_services:
+      prometheus:
+        # kube-prometheus-stack's, which scrapes the sidecars (envoy-stats-monitor).
+        # The default, prometheus.istio-system, does not exist, which leaves the
+        # graph empty.
+        url: http://prometheus-kube-prometheus-prometheus.monitoring:9090
 
