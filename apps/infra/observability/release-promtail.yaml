@@ -19,7 +19,7 @@ spec:
       retries: 3
   values:
     loki:
-      serviceName: loki-write-headless
+      serviceName: loki
     serviceMonitor:
       labels:
         release: prometheus

@@ -18,37 +18,26 @@ spec:
     remediation:
       retries: 3
   values:
-    # Error: INSTALLATION FAILED: execution error at (loki/templates/validate.yaml:26:4): Cannot run Scalable targets (backend, read, write) without an object storage backend.
+    # Single binary on the filesystem, as in argocd-conductr. The chart's bundled
+    # MinIO is gone: MinIO no longer publishes community images (quay.io answers
+    # 401, Docker Hub has no tag). Single-binary mode costs the chart's own
+    # Loki-operations dashboards; logs, the Grafana datasource and alerts stay.
     minio:
-      enabled: true
+      enabled: false
     loki:
       auth_enabled: false
-      storage:
-        s3:
-          # enterprise-logs / supersecret
-          s3: null
-          endpoint: http://loki-minio:9000
-          region: null
-          # secretAccessKey: XXXXXXXXXXX
-          # accessKeyId: XXXXXXXXXX
-          s3ForcePathStyle: true
-          insecure: true
       commonConfig:
         replication_factor: 1
-    #   storage:
-    #     type: 'filesystem'
-    # singleBinary: # TODO: Does not render grafana dashboards
-    #   replicas: 1
-    # # https://github.com/grafana/loki/issues/7907
-    memberlist:
-      service:
-        publishNotReadyAddresses: true
+      storage:
+        type: filesystem
+    singleBinary:
+      replicas: 1
     write:
-      replicas: 1
+      replicas: 0
     read:
-      replicas: 1
+      replicas: 0
     backend:
-      replicas: 1
+      replicas: 0
     monitoring:
       serviceMonitor:
         labels:

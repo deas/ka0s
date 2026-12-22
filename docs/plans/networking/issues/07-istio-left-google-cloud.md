@@ -19,7 +19,7 @@ to be set as well.
 
 - [x] The `istio` HelmRepository points at `blob.istio.io`
 - [x] istiod sets `global.hub: docker.io/istio`
-- [ ] Istio reconciles on a fresh cluster (needs this commit pushed, or the Gitea Git Server from sibling-alignment 06)
+- [x] Istio reconciles on a fresh cluster (2026-12-22: `infra-sources`, `infra-istio` and `infra-istio-ingress` Ready at `fd69261`)
 
 ## Comments
 
