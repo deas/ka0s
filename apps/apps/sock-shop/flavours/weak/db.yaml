@@ -86,6 +86,9 @@ spec:
         image: weaveworksdemos/catalogue-db:0.3.0
         imagePullPolicy: IfNotPresent
         name: catalogue-db
+        # MySQL 5.7 sizes its tables by the open-files limit; under the kind
+        # node's (about 2^31) it is OOM-killed within seconds of starting.
+        command: [sh, -c, "ulimit -n 65536 && exec docker-entrypoint.sh mysqld"]
         ports:
         - containerPort: 3306
           name: mysql
