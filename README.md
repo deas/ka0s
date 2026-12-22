@@ -240,9 +240,8 @@ There are also `TODO` tags in the code - they carry context.
 - Some experiments from `litmus-go` appear to rely on `/var/run/docker.sock` which does
   not exist with containerd based environments
   ([see](https://docs.litmuschaos.io/docs/troubleshooting)).
-- The Knative operator is held at **1.21.4**, not the newest 1.22.x: 1.22 hard-fails at
-  startup with `kubernetes version "1.33.12" is not compatible, need at least
-  "1.34.0-0"`. Bump it together with `kind_cluster_image` in `tf/variables.tf`.
+- The Knative operator is still at **1.21.4**, not the newest 1.22.x. The v1.36.4 node
+  image meets 1.22's Kubernetes ≥ 1.34 floor; the bump is tracked in `docs/plans/knative/`.
 - `eventrouter` is currently **disabled**: `gcr.io/heptio-images/eventrouter` now answers
   403 and the project is archived.
 - Litmus 3.x is ChaosCenter (control plane) only. There is no `SELF_AGENT` any more, so

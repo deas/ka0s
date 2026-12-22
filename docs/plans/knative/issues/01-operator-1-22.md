@@ -18,3 +18,9 @@ When bumping the operator, re-check the `kustomize.toolkit.fluxcd.io/substitute:
 disabled` patch list in `apps/infra/knative/kustomization.yaml` with
 `grep -n '\$' operator-*.yaml` - Flux runs postBuild envsubst in **strict** mode
 and a single unescaped `$VAR` fails the whole Kustomization.
+
+## Comments
+
+2026-12-22 — sibling-alignment 17 raised `kind_cluster_image` to v1.36.4, so
+the Kubernetes floor no longer blocks this; only the operator bump and the
+substitute re-check remain.

@@ -194,9 +194,8 @@ Kept in-tree but commented out of their kustomizations, each with the reason inl
 Since ordering is per-component, one ImagePullBackOff now holds only its own
 Kustomization non-ready instead of all of infra plus everything downstream.
 
-**Do not jump Knative to 1.22.x** without also raising `kind_cluster_image`: the 1.22
-operator refuses to start with `kubernetes version "1.33.12" is not compatible, need at
-least "1.34.0-0"`. Re-check the `substitute: disabled` patch list with
+The kind node image (v1.36.4) clears the 1.22 Knative operator's Kubernetes ≥ 1.34
+floor, so the 1.21.4 hold is no longer forced. On the bump, re-check the `substitute: disabled` patch list with
 `grep -n '\$' operator-*.yaml` on every bump. Tracked in `docs/plans/knative/`.
 
 ## Flux connects the Litmus execution plane
@@ -278,8 +277,9 @@ pins the right one.
 
 ### Version floors
 
-Flux 2.9+ requires **Kubernetes ≥ 1.33**, which is why `tf/variables.tf` pins at least a
-1.33 kind node image. Dropping below that breaks the whole stack, not just Flux.
+`tf/variables.tf` pins the kind node image at **v1.36.4**, a Shared Component kept at
+flux-conductr's version. The floors under it: Flux 2.9+ needs Kubernetes ≥ 1.33 (below
+that the whole stack breaks, not just Flux), and the 1.22 Knative operator needs ≥ 1.34.
 
 ## Proxy / custom CA support
 
