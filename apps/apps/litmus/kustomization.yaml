@@ -9,5 +9,6 @@ resources:
   - namespace.yaml
   - rbac.yaml
   - release.yaml
+  - httproute.yaml
   - service-monitor-chaos-exporter.yaml
 

@@ -67,9 +67,13 @@ cluster-proxy-up: ## Bring up the proxy/custom-CA variant (envs/local-proxy)
 cluster-down: ## Tear down the ENV cluster (kind node + that workspace's tofu state)
 	cd tf && tofu workspace select $(TF_WORKSPACE_FOR_ENV) && $(MAKE) quick-destroy TFVARS=$(ENV).tfvars
 
+.PHONY: cluster-urls
+cluster-urls: ## Show the UIs behind the Gateway, one listener each, with their logins
+	@KIND_CLUSTER=$(KIND_CLUSTER) tools/gateway-urls
+
 .PHONY: open-app
-open-app: ## Open the Litmus portal (its LoadBalancer IP, from cloud-provider-kind) in your browser
-	@url="http://$$($(KUBECTL) -n $(LITMUS_NS) get svc litmus-frontend-service --output jsonpath='{.status.loadBalancer.ingress[0].ip}'):9091" ; \
+open-app: ## Open the Litmus portal (the Gateway's litmus listener) in your browser
+	@url=$$(KIND_CLUSTER=$(KIND_CLUSTER) tools/gateway-urls | awk '$$1 == "litmus:" {print $$2}') ; \
 	echo "$$url" ; \
 	(xdg-open "$$url" || open "$$url") 2>/dev/null || true
 

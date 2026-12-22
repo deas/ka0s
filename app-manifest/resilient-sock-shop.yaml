@@ -343,7 +343,7 @@ metadata:
   namespace: sock-shop
 spec:
   # type: NodePort
-  type: LoadBalancer
+  # reached through the Gateway (httproute.yaml)
   ports:
   - port: 80
     targetPort: 8079
@@ -970,3 +970,18 @@ spec:
         env:
           - name: URL
             value: 'http://front-end.sock-shop.svc.cluster.local:80'
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: sock-shop
+  namespace: sock-shop
+spec:
+  parentRefs:
+    - name: local
+      namespace: gateway
+      sectionName: sock-shop
+  rules:
+    - backendRefs:
+        - name: front-end
+          port: 80

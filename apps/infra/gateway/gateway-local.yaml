@@ -1,0 +1,61 @@
+# The cluster's one entry point, as in the siblings, but Istio runs its proxy
+# (ADR 0003): istiod deploys local-istio in this namespace, and edge traffic to
+# the meshed target is in-mesh and shows in Kiali. cloud-provider-kind, on the
+# host, gives the proxy's LoadBalancer Service an IP on the kind network.
+# One listener per UI, so no host name or DNS is needed: http://<that IP>:<port>
+# (`make cluster-urls`). The routes of Components that come and go with their
+# owner live with it: Litmus's in apps/apps/litmus, sock-shop's in its manifest.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: local
+  namespace: gateway
+spec:
+  gatewayClassName: istio
+  listeners:
+    # ChaosCenter; its frontend proxies /auth and /api to the server
+    - name: litmus
+      protocol: HTTP
+      port: 9091
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: grafana
+      protocol: HTTP
+      port: 3000
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: kiali
+      protocol: HTTP
+      port: 20001
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: hubble-ui
+      protocol: HTTP
+      port: 8080
+      allowedRoutes:
+        namespaces:
+          from: All
+    # until Tempo replaces it (sibling-alignment 20)
+    - name: zipkin
+      protocol: HTTP
+      port: 9411
+      allowedRoutes:
+        namespaces:
+          from: All
+    # the Git Server's UI: Flux's commit statuses show on its commits
+    - name: gitea
+      protocol: HTTP
+      port: 3030
+      allowedRoutes:
+        namespaces:
+          from: All
+    # the Experiment's target, while a run has it deployed
+    - name: sock-shop
+      protocol: HTTP
+      port: 8079
+      allowedRoutes:
+        namespaces:
+          from: All

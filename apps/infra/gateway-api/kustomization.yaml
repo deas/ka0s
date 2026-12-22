@@ -1,0 +1,8 @@
+# The Gateway API CRDs, standard channel, at the siblings' version (their
+# Envoy Gateway chart brings v1.6.1; Istio brings none, ADR 0003). Istio 1.32
+# is built against v1.6.1. To bump: replace standard-install.yaml with
+# https://github.com/kubernetes-sigs/gateway-api/releases/download/<version>/standard-install.yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - standard-install.yaml

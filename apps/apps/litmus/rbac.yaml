@@ -17,6 +17,10 @@ rules:
 - apiGroups: [monitoring.coreos.com]
   resources: [servicemonitors, podmonitors]
   verbs: [get, list, watch, create, patch, update, delete]
+# the target's route on the Gateway (apps/apps/sock-shop/base/httproute.yaml)
+- apiGroups: [gateway.networking.k8s.io]
+  resources: [httproutes]
+  verbs: [get, list, watch, create, patch, update, delete]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

@@ -18,22 +18,24 @@ const (
 	litmusNamespace = "litmus"
 	// The Secret the connect Job keeps the admin password in.
 	litmusAdminSecret = "litmus-admin"
-	// ChaosCenter's frontend proxies /auth and /api. The check reaches it at
-	// its LoadBalancer IP (cloud-provider-kind): the API server's service
-	// proxy drops the token ChaosCenter needs.
-	chaosCenterService = "litmus-frontend-service"
-	chaosCenterPort    = 9091
+	// ChaosCenter's frontend proxies /auth and /api. The check reaches it
+	// through the Gateway's litmus listener (apps/infra/gateway), at the
+	// LoadBalancer IP cloud-provider-kind gives the proxy Istio deploys for it:
+	// the API server's service proxy drops the token ChaosCenter needs.
+	gatewayNamespace = "gateway"
+	gatewayService   = "local-istio"
+	chaosCenterPort  = 9091
 )
 
-// chaosCenterURL is the frontend's LoadBalancer address.
+// chaosCenterURL is ChaosCenter's address on the Gateway.
 func chaosCenterURL(ctx context.Context, kube kubernetes.Interface) (string, error) {
-	service, err := kube.CoreV1().Services(litmusNamespace).Get(ctx, chaosCenterService, metav1.GetOptions{})
+	service, err := kube.CoreV1().Services(gatewayNamespace).Get(ctx, gatewayService, metav1.GetOptions{})
 	if err != nil {
-		return "", fmt.Errorf("the ChaosCenter Service: %w", err)
+		return "", fmt.Errorf("the Gateway's Service: %w", err)
 	}
 	ingress := service.Status.LoadBalancer.Ingress
 	if len(ingress) == 0 || ingress[0].IP == "" {
-		return "", fmt.Errorf("%s has no LoadBalancer IP (is cloud-provider-kind running?)", chaosCenterService)
+		return "", fmt.Errorf("%s has no LoadBalancer IP (is cloud-provider-kind running?)", gatewayService)
 	}
 	return fmt.Sprintf("http://%s:%d", ingress[0].IP, chaosCenterPort), nil
 }

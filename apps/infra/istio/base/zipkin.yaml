@@ -36,8 +36,7 @@ metadata:
   labels:
     app: zipkin
 spec:
-  # type: ClusterIP
-  type: LoadBalancer
+  # ClusterIP: reached through the Gateway (apps/infra/gateway)
   ports:
     - name: http-query
       # port: 80

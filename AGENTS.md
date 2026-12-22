@@ -44,7 +44,8 @@ manifest provably cannot be committed (the Litmus execution plane — see below)
   cluster with no stages.
 
 - `apps/infra/<component>/` — platform components: `sources`, `observability`, `istio`,
-  `istio-ingress`, `knative`, `cilium`. One directory per component, no `base|lib|common|local` tiers.
+  `gateway-api` (the CRDs), `gateway` (the `Gateway` and the UIs' `HTTPRoute`s), `gitea`,
+  `metrics-server`, `knative`, `cilium`. One directory per component, no `base|lib|common|local` tiers.
   A component gets an `envs/<class>/` overlay only when it actually varies per cluster —
   none currently do.
 
@@ -60,7 +61,7 @@ manifest provably cannot be committed (the Litmus execution plane — see below)
 
 - `test/` — the Baseline check (Go, Ginkgo), ported from flux-conductr: a pure
   verdict (`baseline.go`) with unit tests, and the live gather (`cluster_test.go`, and
-  `chaoscenter_test.go`, which asks ChaosCenter at its LoadBalancer IP).
+  `chaoscenter_test.go`, which asks ChaosCenter through the Gateway).
 
 - `tools/` — helper Bash scripts (`validate.sh`, `gitea`, `gitops-push`,
   `cloud-provider-kind`, `gen-keys.sh`, …).
@@ -82,7 +83,8 @@ selecting the right `tofu` workspace and tfvars per env so callers never run
 cp tf/sample.tfvars tf/terraform.tfvars   # optional; tf/local.tfvars is the env default
 make cluster-up                            # ENV=local, tofu workspace "default"
 make cluster-proxy-up                      # ENV=local-proxy, its own workspace + cluster
-make open-app                              # Litmus portal via its LoadBalancer IP
+make cluster-urls                          # every UI behind the Gateway, with its login
+make open-app                              # Litmus portal through the Gateway
 make cluster-down                          # tear down the current ENV
 ```
 
@@ -171,7 +173,9 @@ split. Load-bearing edges:
 - everything infra depends on `infra-sources` (the `HelmRepository`s)
 - `infra-cilium`, `infra-metrics-server`, `litmus` and `monitoring` depend on `infra-observability`, which owns
   the `ServiceMonitor`/`PodMonitor` CRDs from kube-prometheus-stack
-- `infra-istio-ingress` depends on `infra-istio` (istiod first)
+- `infra-istio` depends on `infra-gateway-api` (the CRDs); `infra-gateway` depends on
+  `infra-istio`, `infra-observability` and `infra-gitea` (istiod, and its routes' namespaces);
+  `litmus` depends on `infra-gateway-api` too (its portal's `HTTPRoute`)
 - `knative-config` (the `KnativeEventing` CR) depends on `infra-knative` (the operator)
 
 `apps/apps/sock-shop` deliberately gets **no** Kustomization — the chaos workflow
@@ -222,6 +226,7 @@ The traps behind it are in [docs/chaos-infrastructure.md](docs/chaos-infrastruct
 | `make cluster-up` | Bring up the `ENV` cluster — wraps OpenTofu in `tf/` |
 | `make cluster-proxy-up` | Bring up the proxy/custom-CA variant |
 | `make cluster-down` | Tear down the `ENV` cluster |
+| `make cluster-urls` | List the UIs behind the Gateway, one listener each, with their logins |
 | `make open-app` | Open the Litmus portal |
 | `make gitea-push` | Push the current branch's commits to the in-cluster Gitea (the edit loop) |
 | `make gitops-push` | Push to another Git Server (`PUSH_URL`, `REPO_URL`) |
@@ -299,11 +304,14 @@ first repo fetch already goes through the proxy.
 
 ## Access / ports
 
+Every UI is a listener of the one `Gateway` (`apps/infra/gateway`), served by Istio
+(ADR 0003), as in the siblings; its proxy's `LoadBalancer` Service gets an IP from
 cloud-provider-kind (`tools/cloud-provider-kind`, started by `make cluster-up`, shared
-with the siblings) gives each `LoadBalancer` Service its own IP;
-`make all-loadbalancer-services` lists them. Litmus portal `9091`, litmus server `9002`, Grafana `3000`, Zipkin `9411`, Kiali `20001`.
-Creds: Grafana `admin`/`prom-operator`; Litmus `admin` and the per-cluster password the
-connect Job generated (`make litmus-login`).
+with the siblings). `make cluster-urls` prints each with its login. Listeners: Litmus
+portal `9091`, Grafana `3000`, Kiali `20001`, Hubble UI `8080`, Gitea `3030`, sock-shop
+`8079` (while a run has it deployed). Routes of Components that come and go live with them:
+Litmus's in `apps/apps/litmus`, sock-shop's in its manifest. A new UI gets a listener and
+an `HTTPRoute`, not a `LoadBalancer` Service.
 
 ## Known rough edges
 

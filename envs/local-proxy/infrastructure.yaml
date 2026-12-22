@@ -77,6 +77,22 @@ spec:
       env: testing
       aws_acc_id: "TODO"
 ---
+# The Gateway API CRDs (Istio brings none, ADR 0003); istiod watches them
+# from its start.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-gateway-api
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/infra/gateway-api
+  prune: true
+  wait: true
+---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
@@ -86,12 +102,13 @@ spec:
   interval: 10m0s
   dependsOn:
     - name: infra-sources
+    - name: infra-gateway-api
   sourceRef:
     kind: GitRepository
     name: flux-system
   path: ./apps/infra/istio
   prune: true
-  wait: true # istiod has to exist before the ingress gateway chart installs
+  wait: true # istiod has to exist before the Gateway can be programmed
   timeout: 10m0s
   postBuild:
     substitute:
@@ -99,25 +116,26 @@ spec:
       env: testing
       aws_acc_id: "TODO"
 ---
+# The Gateway and the UIs' HTTPRoutes, as in the siblings, served by Istio
+# (ADR 0003). The routes' namespaces come with the Kustomizations it waits for.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: infra-istio-ingress
+  name: infra-gateway
   namespace: flux-system
 spec:
   interval: 10m0s
   dependsOn:
     - name: infra-istio
+    - name: infra-observability
+    - name: infra-gitea
   sourceRef:
     kind: GitRepository
     name: flux-system
-  path: ./apps/infra/istio-ingress
+  path: ./apps/infra/gateway
   prune: true
-  postBuild:
-    substitute:
-      gitops_branch: main
-      env: testing
-      aws_acc_id: "TODO"
+  wait: true
+  timeout: 10m0s
 ---
 # Its namespace, monitoring, comes with infra-observability.
 apiVersion: kustomize.toolkit.fluxcd.io/v1

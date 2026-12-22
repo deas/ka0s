@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# One "<listener>: http://<Gateway IP>:<port>" line per listener of the
+# cluster's Gateway (apps/infra/gateway), with the UI's login where it has one,
+# read from the cluster. Copied from flux-conductr; here Istio runs the proxy
+# (ADR 0003). The IP comes from cloud-provider-kind and is reachable from this
+# host on the kind network.
+set -euo pipefail
+
+cluster=${KIND_CLUSTER:-ka0s}
+kube=(kubectl --context "kind-$cluster")
+gateway=(-n gateway get gateway local)
+
+ip=$("${kube[@]}" "${gateway[@]}" -o jsonpath='{.status.addresses[0].value}')
+if [ -z "$ip" ]; then
+  echo "The Gateway has no address yet - is cloud-provider-kind running (make cloud-provider-kind)?" >&2
+  exit 1
+fi
+secret_field() {
+  "${kube[@]}" -n "$1" get secret "$2" -o jsonpath="{.data.$3}" | base64 -d
+}
+
+login_of() {
+  case $1 in
+    litmus) echo "$(secret_field litmus litmus-admin username) / $(secret_field litmus litmus-admin password)" ;;
+    grafana) echo "$(secret_field monitoring prometheus-grafana admin-user) / $(secret_field monitoring prometheus-grafana admin-password)" ;;
+    gitea) KIND_CLUSTER=$cluster "$(dirname "$0")/gitea" login | paste -sd/ | sed 's|/| / |' ;;
+    kiali) echo "a token: kubectl --context kind-$cluster -n istio-system create token kiali" ;;
+    sock-shop) echo "while an Experiment run has it deployed" ;;
+  esac
+}
+
+"${kube[@]}" "${gateway[@]}" -o jsonpath='{range .spec.listeners[*]}{.name}{" "}{.port}{"\n"}{end}' |
+  while read -r name port; do
+    login=$(login_of "$name" 2>/dev/null || true)
+    echo "$name: http://$ip:$port${login:+  ($login)}"
+  done

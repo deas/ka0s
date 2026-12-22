@@ -1,0 +1,14 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: zipkin
+  namespace: istio-system
+spec:
+  parentRefs:
+    - name: local
+      namespace: gateway
+      sectionName: zipkin
+  rules:
+    - backendRefs:
+        - name: zipkin
+          port: 9411

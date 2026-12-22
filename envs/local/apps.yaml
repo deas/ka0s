@@ -21,6 +21,7 @@ spec:
   interval: 10m0s
   dependsOn:
     - name: infra-observability # ServiceMonitor CRD for the chaos-exporter
+    - name: infra-gateway-api # HTTPRoute CRD for the portal's route
   sourceRef:
     kind: GitRepository
     name: flux-system

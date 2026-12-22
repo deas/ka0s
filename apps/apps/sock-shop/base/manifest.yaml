@@ -251,7 +251,7 @@ metadata:
     name: front-end
   namespace: sock-shop
 spec:
-  type: LoadBalancer # NodePort
+  # reached through the Gateway (httproute.yaml)
   ports:
   - port: 80
     targetPort: 8079

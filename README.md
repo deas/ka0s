@@ -31,7 +31,7 @@ Argo CD instead of Flux.
 - A Chaos Engineering environment you can rebuild from scratch, fast
 - The default `local` env has very few requirements and is optimized to run the whole
   Chaos stack plus the resilient Sock Shop on just enough resources
-- Everything accessible: a LoadBalancer IP per service, documented ports, no port-forward archaeology
+- Everything accessible: one Gateway, a listener per UI, `make cluster-urls` prints them, no port-forward archaeology
 - Declarative by default - edit manifests, commit, let Flux reconcile
 - First-class support for proxy / custom-CA environments
 - Act as a ChaosHub, not just consume one
@@ -116,7 +116,8 @@ Flux, plus cloud-provider-kind on the host) via the OpenTofu module in [`./tf`](
 make cluster-up            # the usual entrypoint (ENV=local, GIT_SERVER=gitea)
 make gitea-push            # after a commit: push it to the in-cluster Gitea, Flux syncs at once
 make cluster-proxy-up      # the proxy / custom-CA variant (ENV=local-proxy)
-make open-app              # open the Litmus portal via its LoadBalancer IP
+make cluster-urls          # every UI behind the Gateway, with its login
+make open-app              # open the Litmus portal through the Gateway
 make test                  # the Baseline check: every Flux object Ready, only Watchdog firing
 make cluster-down          # tear the current ENV cluster back down
 ```

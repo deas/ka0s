@@ -12,7 +12,7 @@ spec:
         kind: HelmRepository
         name: istio
         namespace: flux-system
-      version: "1.30.3"
+      version: "1.32.2"
   dependsOn:
     - name: istio-base
   #    namespace: other-ns
@@ -22,7 +22,7 @@ spec:
       retries: 3
   values:
     global:
-      # The 1.30 charts still default to registry.istio.io/release, retired with
-      # the rest of Istio's Google Cloud hosting on 2026-12-16. Sidecars and the
-      # injected gateway take their image from here too.
+      # The chart's own default since 1.31; pinned because registry.istio.io and
+      # gcr.io answer 403 since Istio left Google Cloud on 2026-12-16. Sidecars
+      # and the Gateway's proxy (local-istio) take their image from here too.
       hub: docker.io/istio

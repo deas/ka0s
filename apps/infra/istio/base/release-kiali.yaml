@@ -12,7 +12,7 @@ spec:
         kind: HelmRepository
         name: kiali
         namespace: flux-system
-      version: "2.29.0"
+      version: "2.36.1"
   #dependsOn:
   #  - name: other-thing
   #    namespace: other-ns
@@ -22,5 +22,6 @@ spec:
       retries: 3
   values:
     deployment:
-      service_type: LoadBalancer
+      # ClusterIP: reached through the Gateway (apps/infra/gateway)
+      service_type: ClusterIP
 
