@@ -246,7 +246,6 @@ re-run the target, commit the result:
 
 ```sh
 make create-dashboard-configmaps           # dashboards/sock-shop -> apps/infra/observability/configmap-dashboards-sock-shop.yaml
-make create-litmus-server-rbac-configmaps  # apps/apps/litmus/manifests -> apps/apps/litmus/configmap-manifests.yaml
 make create-locust-configmap               # apps/apps/loadtest/locustfile.py (prints to stdout)
 make render-app-manifests                  # apps/apps/sock-shop/flavours/* -> app-manifest/
 ```

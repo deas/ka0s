@@ -90,7 +90,7 @@ gitops-push: ## Push the current branch to PUSH_URL, URLs rewritten to read REPO
 .PHONY: set-gitops-repo
 set-gitops-repo: ## Set gitops repo to NEW_URL (every file naming the current one)
 	if [ -z "$(NEW_URL)" ] ; then echo "NEW_URL must not be empty"; exit 1; fi
-	old_url=$$(yq '.spec.sync.url' $(FLUX_INSTANCE)); grep -rlF --include='*.yaml' "$${old_url}" envs apps | while read f ; do sed -i "s,$${old_url},$(NEW_URL),g" "$${f}"; done
+	old_url=$$(yq '.spec.sync.url' $(FLUX_INSTANCE)); grep -rlF --include='*.yaml' "$${old_url}" envs apps experiments | while read f ; do sed -i "s,$${old_url},$(NEW_URL),g" "$${f}"; done
 
 ##@ Chaos (Litmus execution plane + scenarios)
 
@@ -124,10 +124,6 @@ create-dashboard-configmaps: ## Create dashboard ConfigMaps
 	@echo
 	@echo "Make sure to add label for grafana sidecar"
 	@echo
-
-.PHONY: create-litmus-server-rbac-configmaps
-create-litmus-server-rbac-configmaps: ## Create litmus server rbac ConfigMaps
-	$(KUBECTL) -n litmus create configmap ka0s-manifests --from-file=./apps/apps/litmus/manifests -o yaml --dry-run=client > ./apps/apps/litmus/configmap-manifests.yaml
 
 .PHONY: create-locust-configmap
 create-locust-configmap: ## Create locust ConfigMap (prints to stdout)
