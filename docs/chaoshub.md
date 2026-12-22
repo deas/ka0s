@@ -6,6 +6,13 @@ it as the `ka0s` hub from the Git Server's Tracked Branch
 ([chaos-infrastructure.md](./chaos-infrastructure.md)), and `make test` fails when the
 hub lists fewer Experiments than `experiments/` holds.
 
+The sock-shop Experiment takes its target from the same place: its steps clone the
+`repoURL` parameter at `appBranch` and apply `app-manifest/<appFlavour>-sock-shop.yaml`
+and `apps/apps/loadtest/locust.yaml` from that clone. `repoURL` names GitHub in the
+checkout; on Gitea's copy `make gitea-push` rewrites it with the Flux and hub URLs, so
+one commit gives the ChaosHub, the target and the cluster config. The Workflow runs
+as `argo-chaos`, which `apps/apps/litmus/rbac.yaml` lets deploy and delete the target.
+
 There is **no manifest declaring the hub** — the directory names *are* the contract
 (see `chaoscenter/graphql/server/pkg/chaoshub/` upstream):
 

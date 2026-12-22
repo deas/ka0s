@@ -12,3 +12,9 @@ commit, and the two can silently diverge.
 If the runner image gains `kustomize` (or we ship our own), the workflow could
 build the overlay directly - or use kustomize's remote-resource support - and
 `app-manifest/` could go away.
+
+## Comments
+
+2026-12-22 — Premise unchanged by sibling-alignment 11: the workflow still applies
+the pre-rendered files, but now clones them from the Git Server (`repoURL`)
+instead of GitHub, so the rendered copy must still be committed and pushed.
