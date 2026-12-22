@@ -116,6 +116,7 @@ metallb → Flux) via the OpenTofu module in [`./tf`](./tf), which it drives for
 make cluster-up            # the usual entrypoint (ENV=local)
 make cluster-proxy-up      # the proxy / custom-CA variant (ENV=local-proxy)
 make open-app              # open the Litmus portal via its metallb IP
+make test                  # the Baseline check: every Flux object Ready, only Watchdog firing
 make cluster-down          # tear the current ENV cluster back down
 ```
 

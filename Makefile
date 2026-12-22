@@ -17,6 +17,10 @@ ENV ?= local
 # so they can coexist as separate docker containers.
 TF_WORKSPACE_FOR_ENV = $(if $(filter local,$(ENV)),default,$(ENV))
 
+# The kind cluster `make test` acts on, whatever the current kubeconfig context
+# is: the ENV's kind_cluster_name from tf/$(ENV).tfvars (ka0s, ka0s-proxy).
+export KIND_CLUSTER ?= $(shell awk -F'"' '/^[[:space:]]*kind_cluster_name[[:space:]]*=/ {print $$2}' tf/$(ENV).tfvars)
+
 .DEFAULT_GOAL := help
 
 ##@ General
@@ -43,7 +47,7 @@ target:
 
 .PHONY: cluster-up
 cluster-up: ## Bring up the ENV cluster (kind -> cilium -> metallb -> flux) - the usual entrypoint
-	cd tf && tofu workspace select -or-create $(TF_WORKSPACE_FOR_ENV) && $(MAKE) apply TFVARS=$(ENV).tfvars
+	cd tf && $(MAKE) .terraform && tofu workspace select -or-create $(TF_WORKSPACE_FOR_ENV) && $(MAKE) apply TFVARS=$(ENV).tfvars
 
 .PHONY: cluster-proxy-up
 cluster-proxy-up: ## Bring up the proxy/custom-CA variant (envs/local-proxy)
@@ -124,6 +128,14 @@ fmt: ## Format check (tofu)
 .PHONY: lint
 lint: ## Lint (tflint)
 	tflint --recursive
+
+.PHONY: test
+test: ## The Baseline check against kind-$(KIND_CLUSTER) (BASELINE_SETTLE_TIMEOUT, default 20m)
+	go test ./... -count=1 -timeout 1h -coverprofile cover.out
+
+.PHONY: test-unit
+test-unit: ## The Baseline check's unit tests only (no cluster)
+	go test ./... -count=1 --ginkgo.label-filter=unit
 
 .PHONY: validate
 validate: ## Validate YAML - kubeconform every manifest + kustomize overlay

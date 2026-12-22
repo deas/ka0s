@@ -57,6 +57,9 @@ manifest provably cannot be committed (the Litmus execution plane — see below)
 - `app-manifest/` — pre-rendered sock-shop, applied by the chaos workflow. Regenerate
   with `make render-app-manifests`.
 
+- `test/` — the Baseline check (Go, Ginkgo), ported from flux-conductr: a pure
+  verdict (`baseline.go`) with unit tests, and the live gather (`cluster_test.go`).
+
 - `tools/` — helper Bash scripts (`validate.sh`, `connect-chaos-infra.sh`,
   `flux-bootstrap.sh`, `gen-keys.sh`, …).
 
@@ -197,6 +200,8 @@ before debugging a subscriber.
 | `make open-app` | Open the Litmus portal |
 | `make connect-chaos-infra` | Connect the execution plane (needs `LITMUS_PASSWORD`) |
 | `make render-app-manifests` | Re-render `app-manifest/` from the sock-shop overlays |
+| `make test` | The Baseline check against `kind-$KIND_CLUSTER` (from the `ENV`'s tfvars; `BASELINE_SETTLE_TIMEOUT`, default 20m) |
+| `make test-unit` | The Baseline check's unit tests (no cluster; CI gate) |
 | `make validate` | `tools/validate.sh` — kubeconform every manifest + kustomize overlay |
 | `make fmt` | `tofu fmt --check --recursive` (CI gate) |
 | `make lint` | `tflint --recursive` (CI gate) |
@@ -224,12 +229,12 @@ add it manually.
 
 ## CI
 
-- `pr.yml` (PRs + push to main): `make fmt` and `make lint` — the OpenTofu gates.
+- `pr.yml` (PRs + push to main): `make fmt`, `make lint` and `make test-unit`.
 - `test.yaml`: `./tools/validate.sh`.
 
 Tools are provisioned with `jdx/mise-action`, so CI and localhost resolve the same
-binaries. The live Baseline check (`make test`, sibling-alignment 04) will need a cluster
-and run locally, as in the siblings.
+binaries. The live Baseline check, `make test`, needs a cluster and runs locally, as in
+the siblings.
 
 ## Tooling & environment
 

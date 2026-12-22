@@ -1,6 +1,6 @@
 # Add a make test - there is no test suite
 
-Status: needs-triage
+Status: done
 Blocked by: none
 
 `tools/validate.sh` (`make validate`) is the closest thing to a test suite and it
@@ -15,3 +15,7 @@ against a live cluster (`main.go`, `test/`, `go.mod`), plus `make test-prom-rule
 Smallest useful first spec: all Flux Kustomizations reach Ready. That would have
 caught the `dependsOn: infrastructure` typo in `envs/local-proxy/apps.yaml` that
 survived until the layout rename.
+
+## Comments
+
+2026-12-22: Superseded by sibling-alignment 04: `make test` is flux-conductr's Baseline check, ported (every Flux object Ready, only Watchdog firing), with `make test-unit` in `pr.yml`.

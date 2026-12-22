@@ -20,4 +20,4 @@ scratch/
 target/
 plugin-cache/
 .envrc
-.calva/
+.calva/cover.out

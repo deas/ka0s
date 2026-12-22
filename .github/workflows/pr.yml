@@ -12,17 +12,17 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
     #- name: Setup tools
     #  uses: ./.github/actions/tools
     # TODO: With `act` : Error response from daemon: pull access denied for act-github-actions-tools-dockeraction, repository does not exist or may require 'docker login': denied: requested access to the resource is denied
     # opentofu + tflint (and kubeconform/kustomize/yq/helm) come from
     # .tool-versions via mise, so CI and localhost run the same pins.
-    - uses: jdx/mise-action@v2
+    - uses: jdx/mise-action@v5
       with:
+        version: 2026.12.14 # the mise version, as in flux-conductr
         install: true
-        experimental: true
-    - uses: actions/cache@v4
+    - uses: actions/cache@v6
       name: Setup tflint Plugins Cache
       with:
         path: ~/.tflint.d/plugins
@@ -31,8 +31,5 @@ jobs:
       run: make fmt
     - name: Lint
       run: make lint
-    #- name: Validate
-    #  run: make validate
-    #- name: Run tests
-    #  run: |
-    #    make test
+    - name: Unit tests of the Baseline check
+      run: make test-unit

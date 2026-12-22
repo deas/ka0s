@@ -12,13 +12,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       # tools/validate.sh needs kubeconform, kustomize and mikefarah yq. mise
       # pins all three via .tool-versions; .github/actions/tools is the older
       # self-contained path, kept as a fallback.
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
         with:
+          version: 2026.12.14 # the mise version, as in flux-conductr
           install: true
-          experimental: true
       - name: Validate manifests
         run: ./tools/validate.sh

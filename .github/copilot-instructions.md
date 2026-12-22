@@ -42,8 +42,8 @@ The root `Makefile`. `make cluster-up` / `cluster-proxy-up` / `cluster-down` /
 `open-app` wrap `tf/`, selecting the `tofu` workspace and tfvars per `ENV` — never run
 `tofu workspace` directly. `make` lists everything.
 
-CI gates: `make fmt` (`tofu fmt`), `make lint` (`tflint`), `make validate`
-(`tools/validate.sh`). Tools are pinned in `.tool-versions` and installed with `mise`, the only tool manager (no nix flake).
+CI gates: `make fmt` (`tofu fmt`), `make lint` (`tflint`), `make test-unit`, `make validate`
+(`tools/validate.sh`). `make test` is the Baseline check against the live cluster. Tools are pinned in `.tool-versions` and installed with `mise`, the only tool manager (no nix flake).
 
 ## Gotchas that look like something else
 

@@ -98,12 +98,15 @@ docker-generate-docs: ## Generate documentation
 		$(REGISTRY_URL)/${DOCKER_IMAGE_DEVELOPER_TOOLS}:${DOCKER_TAG_VERSION_DEVELOPER_TOOLS} \
 		/bin/bash -c 'source /usr/local/bin/task_helper_functions.sh && generate_docs'
 
+.terraform:
+	tofu init
+
 # The kubectl/kubernetes/helm/kustomization providers derive their connection from
 # the kind_cluster resource, and gavinbunney/kubectl needs a usable kube config at
 # plan time - so a single cold apply can fail before the cluster exists. Create the
 # cluster first (a no-op if it is already there), then reconcile the rest in one go.
 .PHONY: apply
-apply: ## Reconcile everything (creates the kind cluster first if needed)
+apply: .terraform ## Reconcile everything (creates the kind cluster first if needed)
 	tofu apply -target=kind_cluster.default -var-file=$(TFVARS) -auto-approve
 	tofu apply -var-file=$(TFVARS) -auto-approve
 
