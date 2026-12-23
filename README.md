@@ -161,9 +161,10 @@ For `flux`, we ship a
 [`local-proxy`](./envs/local-proxy/flux-system/kustomization.yaml) env adding that
 environment - `make cluster-proxy-up` brings it up.
 
-For `litmus`, the runtime patch is now **legacy**: the 3.x chart has a native top-level
-`proxy.{httpProxy,httpsProxy,noProxy,components}` block, stubbed out in
-[`apps/apps/litmus/release.yaml`](./apps/apps/litmus/release.yaml).
+For `litmus`, the `local-proxy` env sets the chart's own
+`proxy.{httpProxy,httpsProxy,noProxy,components}` block and CA mount, as a patch on the
+`litmus` HelmRelease in [`envs/local-proxy/apps.yaml`](./envs/local-proxy/apps.yaml).
+The env has no Baseline yet: `make test` needs a proxy to run against (networking 02).
 
 Regarding custom certificates, we simply overlay the compiled file in the containers
 using a `ConfigMap`. By default, we assume we can generate it on the host executing the
@@ -171,7 +172,7 @@ initial deployment:
 
 ```sh
 make -n create-ca-res
-make -n patch-litmus-ca-certs patch-litmus-proxy-env
+make -n recreate-litmus-ca-res
 ```
 
 should give you an idea how we patch a system. The OpenTofu module also provides a

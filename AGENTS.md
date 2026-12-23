@@ -291,12 +291,13 @@ that the whole stack breaks, not just Flux), and the 1.22 Knative operator needs
 
 A deliberate design point, not incidental. Proxy config has to be injected in several
 places: kind and most tooling via `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY`; flux via
-`spec.kustomize.patches` in `envs/local-proxy/flux-system/flux-instance.yaml`; litmus via runtime `kubectl patch`
-(`make patch-litmus-ca-certs patch-litmus-proxy-env`, patch files in `assets/`).
+`spec.kustomize.patches` in `envs/local-proxy/flux-system/flux-instance.yaml`; litmus via
+the chart's own `proxy:` block and `graphqlServer.volumes`, a patch on the `litmus`
+HelmRelease in `envs/local-proxy/apps.yaml` (its `ca-certs` ConfigMap in `litmus` comes
+from `make recreate-litmus-ca-res`). No runtime `kubectl patch` remains.
 
-**The litmus patch is legacy** — the 3.x chart has a native top-level
-`proxy.{httpProxy,httpsProxy,noProxy,components}` block, stubbed out in
-`apps/apps/litmus/release.yaml`.
+`local-proxy` has **no Baseline** until networking 02 gives `make test` a proxy to run
+against: it renders and validates, but nothing proves it live.
 
 Custom CAs are overlaid into containers as a `ca-certs` ConfigMap generated from the
 host's `/etc/ssl/certs/ca-certificates.crt` (`make create-ca-res` →

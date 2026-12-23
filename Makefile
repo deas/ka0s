@@ -1,12 +1,8 @@
 KUBECTL=kubectl --context kind-$(KIND_CLUSTER)
 HELM=helm
-KUBECTL_PATCH=$(KUBECTL) -n $(LITMUS_NS) patch --type=json
 CA_CERTS_FILE=/etc/ssl/certs/ca-certificates.crt
 SSH_PUB_KEY=keys/id_rsa-ka0s.pub
 LITMUS_NS=litmus
-LITMUS_SERVER_DEPLOYMENT=litmus-server
-PATCH_LITMUS_CA_CERTS=assets/patch-litmus-ca-certs.yaml
-PATCH_LITMUS_SERVER_PROXY=assets/patch-litmus-server-proxy.yaml
 APP_FLAVOR=weak
 
 # Which env under envs/ to bring up. `local` (default) or `local-proxy`.
@@ -187,16 +183,6 @@ recreate-litmus-ca-res: target/manifest-ca-certs.yaml ## Re-create litmus ca cer
 	$(KUBECTL) -n $(LITMUS_NS) create -f target/manifest-ca-certs.yaml
 #	$(KUBECTL) -n $(LITMUS_NS) delete secret ca-certs || true
 #	cat $(CA_CERTS_FILE) | $(KUBECTL) -n $(LITMUS_NS) create secret generic ca-certs --from-file=ca-certificates.crt=/dev/stdin
-
-# LEGACY: the 3.x chart has a native top-level proxy.{httpProxy,httpsProxy,noProxy,
-# components} block, stubbed out in apps/apps/litmus/release.yaml. Prefer that.
-.PHONY: patch-litmus-ca-certs
-patch-litmus-ca-certs: ## [LEGACY] Patch litmus ca certs at runtime
-	$(KUBECTL_PATCH) deployment $(LITMUS_SERVER_DEPLOYMENT) --patch-file $(PATCH_LITMUS_CA_CERTS)
-
-.PHONY: patch-litmus-proxy-env
-patch-litmus-proxy-env: ## [LEGACY] Patch litmus proxy env at runtime
-	$(KUBECTL_PATCH) deployment $(LITMUS_SERVER_DEPLOYMENT) --patch-file $(PATCH_LITMUS_SERVER_PROXY)
 
 ##@ Misc
 

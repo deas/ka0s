@@ -39,16 +39,8 @@ spec:
             # variable is CHAOS_GRAPH_QL_ENDPOINT. `CHAOS_GRAPHQL_ENDPOINT` is
             # silently ignored and you get the default back.
             CHAOS_GRAPH_QL_ENDPOINT: "http://litmus-server-service.litmus.svc.cluster.local:9002"
-    # 3.x ships a first class proxy block, so we no longer need the runtime
-    # `kubectl patch` we used for 2.x (see Makefile patch-litmus-proxy-env).
-    # Only the `local-proxy` flavour needs this.
-    # proxy:
-    #   httpProxy: "http://proxy.local:3128"
-    #   httpsProxy: "http://proxy.local:3128"
-    #   noProxy: ".cluster.local.,.cluster.local,.svc"
-    #   components:
-    #     - auth-server
-    #     - gql-server
+    # The proxy block (`proxy:`) is set by envs/local-proxy only, as a patch on
+    # this HelmRelease in its `litmus` Kustomization.
     #
     # NOTE (3.x migration): the chart is now the ChaosCenter control plane only.
     # There is no `SELF_AGENT` any more - the execution plane is a separate
