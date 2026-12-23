@@ -19,7 +19,8 @@ locals {
     var.git_server
   )
 
-  # TODO: Whoa! The ultimate mess. Can we do better?
+  # cilium is installed from the Flux HelmRelease's own chart version and values,
+  # so the HelmRelease stays the single source of truth (AGENTS.md).
   cilium_spec         = try(yamldecode(file(var.cilium_helmrelease_path))["spec"], null)
   cilium_version      = try(local.cilium_spec["chart"]["spec"]["version"], null)
   cilium_release_name = try(local.cilium_spec["releaseName"], null)
@@ -121,7 +122,7 @@ resource "kind_cluster" "default" {
       kube_proxy_mode     = var.cilium_helmrelease_path != null ? "none" : "iptables" # do not run kube-proxy for cilium
     }
   }
-  // TODO: Should be covered by wait_for_ready?
+  # wait_for_ready is off (no CNI until cilium), so wait for the control plane here
   provisioner "local-exec" {
     command = "kubectl -n kube-system wait --timeout=180s --for=condition=ready pod -l tier=control-plane"
   }

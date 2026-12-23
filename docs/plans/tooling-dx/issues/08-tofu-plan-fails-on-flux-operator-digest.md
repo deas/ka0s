@@ -1,0 +1,46 @@
+# tofu plan fails once Flux has upgraded the flux-operator release
+
+Status: needs-triage
+Blocked by: none
+
+On a cluster Flux has taken over, a read-only plan of the `local` env (workspace
+`default`) fails, so re-running `make cluster-up` against it fails too:
+
+```
+Error: Error locating chart
+  with helm_release.flux_operator, on main.tf line 152
+Unable to locate chart oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator:
+failed to perform "FetchReference" on source:
+ghcr.io/controlplaneio-fluxcd/charts/flux-operator:0.65.0_dd38b3379259: not found
+```
+
+## Cause
+
+OpenTofu installs the Flux Operator chart, then Flux upgrades the same release from
+`envs/<env>/flux-system/flux-operator.yaml` (ADR 0002) and records the chart's OCI
+digest in the release version, `0.65.0+dd38b3379259`. `tf/main.tf` sets
+`lifecycle { ignore_changes = [version] }`, but that only skips the diff: on refresh
+the helm provider still resolves the chart at the stored version, and an OCI tag
+spells `+` as `_`, a tag that does not exist.
+
+Not checked: whether `cluster-down` (destroy) or a cold `cluster-up` are affected;
+a cold one has no stored release, so it should not be.
+
+## Siblings
+
+`flux-conductr`'s `tf/main.tf` has the same `helm_release.flux_operator` with the same
+`ignore_changes`, so it very likely has the same failure. Fix it with them, or file
+it there.
+
+## Possible fixes
+
+- Hand the release to Flux after bootstrap: drop `helm_release.flux_operator` from
+  state once the `FluxInstance` is up (`removed { lifecycle { destroy = false } }`), or
+  install the operator with something that does not re-resolve the chart on plan.
+- Keep the release in tofu but pin Flux's `flux-operator.yaml` so it does not upgrade
+  it (loses ADR 0002's "Flux owns itself").
+
+## Comments
+
+2026-12-23 — Found while checking tooling-dx 03 with a read-only
+`tofu plan -var-file=local.tfvars -lock=false`.

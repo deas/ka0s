@@ -41,7 +41,8 @@ class WebTasks(TaskSet):
         self.client.delete("/cart")
         self.client.post("/cart", json={"id": item_id, "quantity": 1})
         self.client.get("/basket.html")
-        # self.client.post("/orders") # TODO: Roughly 10% errors?
+        # checkout is off; it was noted as giving roughly 10% errors (unverified)
+        # self.client.post("/orders")
 
 
 class Web(HttpUser):

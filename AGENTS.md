@@ -184,10 +184,10 @@ deploys and removes it. It is meshed (its Namespace has `istio-injection: enable
 ADR 0003), which relies on cilium's `socketLB.hostNamespaceOnly: true`; Kiali reads
 kube-prometheus-stack's Prometheus.
 
-`postBuild.substitute` is on every `infra-*` Kustomization and **off** the app ones.
-Cilium's release reads `cluster_name` from it; the other variables are vestigial. Flux
-substitutes in strict mode, so a literal `$VAR` in a vendored manifest fails the whole
-Kustomization: opt that resource out with `kustomize.toolkit.fluxcd.io/substitute: disabled`.
+`postBuild.substitute` is only on `infra-cilium`, whose release reads `cluster_name`
+(a new env must set its own). Flux substitutes in strict mode, so a literal `$VAR` in a
+manifest there fails the whole Kustomization: opt that resource out with
+`kustomize.toolkit.fluxcd.io/substitute: disabled`.
 
 ## Currently disabled components
 

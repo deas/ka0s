@@ -5,11 +5,10 @@
 # also means a single unhealthy component no longer holds the whole platform
 # non-ready (see the eventrouter note in AGENTS.md for why that used to bite).
 #
-# postBuild.substitute stays on every infra Kustomization: cilium's release reads
-# `cluster_name` from it (see apps/infra/cilium/release-cilium.yaml); the other
-# variables are vestigial. Flux substitutes in strict mode, so a literal `$VAR` in
-# a vendored manifest fails the whole Kustomization - opt that resource out with
-# the `kustomize.toolkit.fluxcd.io/substitute: disabled` annotation.
+# Only infra-cilium has postBuild.substitute: its release reads `cluster_name`
+# (see apps/infra/cilium/release-cilium.yaml). Flux substitutes in strict mode, so
+# a literal `$VAR` in a manifest there fails the whole Kustomization - opt that
+# resource out with the `kustomize.toolkit.fluxcd.io/substitute: disabled` annotation.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
@@ -27,12 +26,6 @@ spec:
   path: ./apps/infra/sources
   prune: true
   wait: true # every HelmRelease below resolves its chart through these
-  postBuild:
-    substitute:
-      gitops_branch: main
-      env: testing
-      aws_acc_id: "TODO"
-      # aws_region: eu-central-1
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -70,11 +63,6 @@ spec:
   # infra-cilium, litmus and monitoring need, so the wait is load-bearing.
   wait: true
   timeout: 10m0s
-  postBuild:
-    substitute:
-      gitops_branch: main
-      env: testing
-      aws_acc_id: "TODO"
 ---
 # The Gateway API CRDs (Istio brings none, ADR 0003); istiod watches them
 # from its start.
@@ -109,11 +97,6 @@ spec:
   prune: true
   wait: true # istiod has to exist before the Gateway can be programmed
   timeout: 10m0s
-  postBuild:
-    substitute:
-      gitops_branch: main
-      env: testing
-      aws_acc_id: "TODO"
 ---
 # The Gateway and the UIs' HTTPRoutes, as in the siblings, served by Istio
 # (ADR 0003). The routes' namespaces come with the Kustomizations it waits for.
@@ -152,11 +135,6 @@ spec:
   path: ./apps/infra/metrics-server
   prune: true
   wait: true
-  postBuild:
-    substitute:
-      gitops_branch: main
-      env: testing
-      aws_acc_id: "TODO"
 ---
 # Cilium is already installed by Terraform - there is no CNI at bootstrap, so Flux
 # cannot do it. Flux adopts that release here, which is also when the repo's real
@@ -178,8 +156,5 @@ spec:
   prune: true
   postBuild:
     substitute:
-      gitops_branch: main
-      env: testing
-      aws_acc_id: "TODO"
       # Consumed by apps/infra/cilium/release-cilium.yaml - see the comment there.
       cluster_name: ka0s

@@ -1,6 +1,3 @@
-# Name: "catalogue", Namespace: "sock-shop"
-# TODO: from server for: "/src/ka0s/app-manifest/weak-sock-shop.yaml": servicemonitors.monitoring.coreos.com "catalogue" is forbidden: User "system:serviceaccount:litmus:argo-chaos" cannot get resource "servicemonitors" in API group "monitoring.coreos.com" in the namespace "sock-shop"
-# chaos-cluster-role
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:

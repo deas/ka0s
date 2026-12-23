@@ -104,9 +104,9 @@ spec:
               git clone -b {{workflow.parameters.appBranch}} --depth 1 {{workflow.parameters.repoURL}} /src/ka0s
             fi  
         mirrorVolumeMounts: true
-      # TODO: Actually, we want kustomize build ... | kubectl apply -f -
+      # Applies the pre-rendered app-manifest/; building the overlay here is chaos-hub 04.
       container:
-        image: litmuschaos/k8s:latest # TODO: Does not have git ... yet. Hence, we use initContainer
+        image: litmuschaos/k8s:latest # has no git, hence the clone in the initContainer
         command: [sh, -c]
         args:
           - |
@@ -544,7 +544,7 @@ spec:
               git clone -b {{workflow.parameters.appBranch}} --depth 1 {{workflow.parameters.repoURL}} /src/ka0s
             fi  
         mirrorVolumeMounts: true
-      # TODO: Actually, we want kustomize build ... | kubectl delete -f -
+      # Deletes the pre-rendered app-manifest/; building the overlay here is chaos-hub 04.
       container:
         image: litmuschaos/k8s:latest
         command: [sh, -c]
