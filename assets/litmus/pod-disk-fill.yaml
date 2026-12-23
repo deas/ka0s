@@ -58,9 +58,6 @@ spec:
           env:
             - name: CONTAINER_RUNTIME
               value: 'containerd'
-            # TODO: CONTAINER_PATH (/var/lib/docker/containers) not honoured by generic/disk-fill/environment/environment.go, implemenation for containerd not clear
-            #- name: CONTAINER_PATH
-            #  value: /var/lib/docker/containers
             - name: SOCKET_PATH
               value: '/var/run/containerd/containerd.sock'
             - name: FILL_PERCENTAGE

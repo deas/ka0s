@@ -64,9 +64,10 @@ spec:
             template: pod-network-loss
         - - name: pod-memory-hog
             template: pod-memory-hog
-        # TODO: CONTAINER_PATH (/var/lib/docker/containers) not honoured by generic/disk-fill/environment/environment.go, implemenation for containerd not clear
-        #- - name: disk-fill
-        #    template: disk-fill   
+        # 3.x finds the container through the runtime socket and fills its own
+        # root filesystem up to catalogue-db's ephemeral-storage limit (1Gi)
+        - - name: disk-fill
+            template: disk-fill
         - - name: cleanup-chaos-resources
             template: cleanup-chaos-resources
             when: "{{workflow.parameters.revertChaos}}"
@@ -588,4 +589,4 @@ spec:
         args:
          - |
            set -e
-           kubectl delete chaosengine pod-memory-hog-chaos pod-cpu-hog-chaos catalogue-pod-delete-chaos pod-network-loss-chaos -n {{workflow.parameters.adminModeNamespace}}
+           kubectl delete chaosengine pod-memory-hog-chaos pod-cpu-hog-chaos catalogue-pod-delete-chaos pod-network-loss-chaos catalogue-disk-fill -n {{workflow.parameters.adminModeNamespace}}

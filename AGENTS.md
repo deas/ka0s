@@ -313,8 +313,9 @@ an `HTTPRoute`, not a `LoadBalancer` Service.
 
 ## Known rough edges
 
-- Experiments needing `/var/run/docker.sock` do not work on containerd (`disk-fill` is
-  commented out of the sock-shop workflow for this reason).
+- Faults that touch a container's processes or filesystem (`disk-fill`, the hogs,
+  network-loss) reach it through the containerd socket, the Experiment's `socketPath`
+  parameter; litmus 3.x no longer needs `/var/run/docker.sock`.
 - Open work is in `docs/plans/` and `docs/TODO.md` (below) and as `TODO` comments
   in-tree.
 

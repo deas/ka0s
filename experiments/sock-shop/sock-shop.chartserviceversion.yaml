@@ -30,7 +30,7 @@ spec:
     - name: pod-network-loss
       description: Drops all packets to the user-db pod.
     - name: disk-fill
-      description: Fills catalogue-db ephemeral storage. Disabled - needs docker, not containerd.
+      description: Fills catalogue-db's ephemeral storage up to its limit.
   keywords:
     - Kubernetes
     - Sock-Shop

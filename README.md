@@ -243,9 +243,6 @@ There are also `TODO` tags in the code - they carry context.
 
 ## Known Issues
 
-- Some experiments from `litmus-go` appear to rely on `/var/run/docker.sock` which does
-  not exist with containerd based environments
-  ([see](https://docs.litmuschaos.io/docs/troubleshooting)).
 - `eventrouter` is currently **disabled**: `gcr.io/heptio-images/eventrouter` now answers
   403 and the project is archived.
 - Litmus 3.x is ChaosCenter (control plane) only. There is no `SELF_AGENT` any more, so
