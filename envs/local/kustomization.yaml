@@ -6,3 +6,20 @@ resources:
   - flux-system
   - infrastructure.yaml
   - apps.yaml
+# Every component's Kustomization decrypts SOPS, as in flux-conductr; the
+# sops-gpg Secret (OpenTofu's) is empty without the key, which is fine while
+# nothing they apply is encrypted.
+patches:
+  - target:
+      group: kustomize.toolkit.fluxcd.io
+      kind: Kustomization
+    patch: |
+      apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      metadata:
+        name: all
+      spec:
+        decryption:
+          provider: sops
+          secretRef:
+            name: sops-gpg

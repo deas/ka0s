@@ -1,0 +1,4 @@
+creation_rules:
+  - path_regex: .*.yaml
+    encrypted_regex: ^(data|stringData)$
+    pgp: 98ADF6C1D6FA00692D8138C82CE94323EC77CD3B

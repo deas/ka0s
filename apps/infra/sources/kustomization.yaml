@@ -16,5 +16,6 @@ resources:
   - openzipkin.yaml
   - cilium.yaml
   - deas.yaml
+  - secret-sops-test.yaml # sibling-alignment 09: removed again once seen decrypted
   # - jaegertracing.yaml
   # - kubernetes-event-exporter.yaml

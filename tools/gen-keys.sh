@@ -9,3 +9,17 @@ key_dir="$(dirname $dir_path)/keys"
 
 [ -d "${key_dir}" ] || mkdir -p "${key_dir}"
 ssh-keygen -N "" -C "${name}" -f "${key_dir}/id_rsa-${name}"
+
+gpg --batch --gen-key <<EOK
+Key-Type: 1
+Key-Length: 2048
+Subkey-Type: 1
+Subkey-Length: 2048
+Name-Real: ${name}
+Name-Email: ${name}@${domain}
+Expire-Date: 0
+%no-protection
+EOK
+
+gpg --armor --output "${key_dir}/${name}-pub.asc" --export ${name}@${domain}
+gpg --armor --output "${key_dir}/${name}-priv.asc" --export-secret-key ${name}@${domain}

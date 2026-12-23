@@ -161,8 +161,12 @@ validate: ## Validate YAML - kubeconform every manifest + kustomize overlay
 ##@ Keys & secrets
 
 .PHONY: gen-keys
-gen-keys: ## Generate ssh keys
+gen-keys: ## Generate ssh and gpg keys (keys/)
 	./tools/gen-keys.sh
+
+.PHONY: import-keys
+import-keys: ## Import the gpg keys from keys/
+	./tools/import-keys.sh
 
 .PHONY: gh-add-deploy-key
 gh-add-deploy-key: ## Add Deployment key to github

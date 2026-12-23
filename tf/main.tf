@@ -177,6 +177,17 @@ resource "kubectl_manifest" "bootstrap" {
   depends_on = [helm_release.flux_operator]
 }
 
+# Always there, so the Kustomizations' decryption works without the key as
+# long as nothing they apply is encrypted; with the key file, it holds it.
+resource "kubernetes_secret_v1" "sops_gpg" {
+  metadata {
+    name      = "sops-gpg"
+    namespace = "flux-system"
+  }
+  data       = fileexists(var.sops_gpg_key_path) ? { "sops.asc" = file(var.sops_gpg_key_path) } : {}
+  depends_on = [helm_release.flux_operator]
+}
+
 resource "random_password" "gitea_receiver_token" {
   length  = 32
   special = false
@@ -244,6 +255,7 @@ resource "kubectl_manifest" "flux_instance" {
     helm_release.flux_operator,
     kubectl_manifest.bootstrap,
     kubernetes_secret_v1.gitea_receiver_token,
+    kubernetes_secret_v1.sops_gpg,
     terraform_data.gitea_push,
     terraform_data.gitea_status_token,
   ]

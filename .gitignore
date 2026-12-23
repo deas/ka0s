@@ -21,3 +21,7 @@ target/
 plugin-cache/
 .envrc
 .calva/cover.out
+# Private keys from tools/gen-keys.sh; the public halves are tracked
+keys/*
+!keys/*.pub
+!keys/*-pub.asc

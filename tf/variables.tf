@@ -23,6 +23,12 @@ variable "git_server" {
   default     = "gitea"
 }
 
+variable "sops_gpg_key_path" {
+  type        = string
+  description = "The SOPS GPG private key (an Out-of-git Input). Without the file the sops-gpg Secret is empty."
+  default     = "../keys/ka0s-priv.asc"
+}
+
 variable "flux_system_path" {
   type        = string
   default     = "envs/local/flux-system"

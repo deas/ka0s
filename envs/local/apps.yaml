@@ -14,10 +14,6 @@ metadata:
   name: litmus
   namespace: flux-system
 spec:
-  #decryption:
-  #  provider: sops
-  #  secretRef:
-  #    name: sops-gpg
   interval: 10m0s
   dependsOn:
     - name: infra-observability # ServiceMonitor CRD for the chaos-exporter
