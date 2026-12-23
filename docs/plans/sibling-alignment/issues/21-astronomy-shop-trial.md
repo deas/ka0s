@@ -27,7 +27,7 @@ on a cold rebuild, and `make test` passed with it.
 | Upstream | deprecated | maintained (OpenTelemetry), monthly releases |
 | Deployed by | the Experiment, per run (`app-manifest/`) | Flux, always on (a HelmRelease) |
 | Workloads | 14 Deployments | 22 Deployments + 1 DaemonSet (collector) |
-| Memory, measured | ~1.5 GiB (13's runs) | ~4.0 GiB, 1.9 CPU (load-generator 0.8 GiB, kafka 0.6 GiB) |
+| Memory, measured | not measured (mostly no limits set) | ~4.0 GiB, 1.9 CPU (load-generator 0.8 GiB, kafka 0.6 GiB) |
 | Load | Locust (ka0s's loadtest) | its own Locust load-generator |
 | Kiali graph | HTTP between services | every edge, but app-to-app mostly as `tcp`: its Service ports are not named for Istio's protocol detection |
 | Traces | none (Zipkin unused) | every service emits OTLP; here only to the collector's `debug` (Tempo is 20) |
@@ -41,7 +41,7 @@ sock-shop's weak flavour. So the target shows a real Steady State breach.
 
 What it shows that sock-shop does not: traces from every service once Tempo
 lands (20), Kafka and a feature-flag service (flagd) as fault targets, and a
-maintained codebase. Costs: about 2.5 GiB more memory, Kiali sees less at L7
+maintained codebase. Costs: about 4 GiB of memory, always on, where sock-shop runs only during an Experiment; Kiali sees less at L7
 unless its ports get `appProtocol`, and porting the sock-shop Experiment's
 four faults and their probes. fraud-detection restarted 4 times at start-up
 (waiting for Kafka) before settling.
