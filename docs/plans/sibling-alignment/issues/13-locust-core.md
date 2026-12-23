@@ -43,3 +43,7 @@ passes on a fresh cluster.
 (the Gateway not up yet after a node restart) Locust's `response.ok` re-raises
 the `ConnectionError`, and the task logged a traceback. The guard now checks
 `status_code == 200` (0 on a connection error).
+
+2026-12-23 — And during `weak`'s run (start-up and the catalogue pod-delete) a
+200 can carry a body that is not JSON; `response.json()` raised about 100
+times. `catalogue_of` returns None for both cases.

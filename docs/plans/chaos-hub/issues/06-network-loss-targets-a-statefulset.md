@@ -23,3 +23,10 @@ Found while verifying sibling-alignment 12. Either select by `deployment`
 Selecting by label alone does not work: litmus-go 3.30.0 keeps only pods whose
 owner kind equals `appkind` (`filterPodsByOwnerKind` in pkg/utils/common/pods.go).
 The cron variant is deleted (chaos-hub 03). Not verified by a run.
+
+2026-12-23 — Verified on the live Gitea-mode cluster, the Workflow applied by hand
+as in sibling-alignment 11, once per flavour from Gitea's `wip`. Both runs
+succeeded step by step, and every fault's ChaosResult is `Pass` with both probes
+`Passed`. `pod-network-loss` targeted and reverted `pod/user-db-…` in each.
+`weak`'s pod-delete passed this time (it failed in 12's run): the catalogue
+probe polls every 12s, so whether it catches the outage is chance.

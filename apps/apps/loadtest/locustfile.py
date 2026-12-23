@@ -8,14 +8,25 @@ from locust import HttpUser, TaskSet, task, between
 from random import randint, choice
 
 
+def catalogue_of(response):
+    """The catalogue, or None while the target is missing or failing."""
+    # status_code, not ok: on a refused connection Locust's ok re-raises;
+    # under chaos a 200 can still carry a body that is not JSON
+    if response.status_code != 200:
+        return None
+    try:
+        return response.json()
+    except ValueError:
+        return None
+
+
 class WebTasks(TaskSet):
 
     @task
     def load(self):
         base64string = base64.b64encode(bytes('user:password', 'utf-8')).decode("ascii")
         response = self.client.get("/catalogue")
-        # status_code, not ok: on a refused connection Locust's ok re-raises
-        catalogue = response.json() if response.status_code == 200 else None
+        catalogue = catalogue_of(response)
         if not isinstance(catalogue, list) or not catalogue:
             # no target between Experiment runs, or it is failing: the failed
             # request is counted, the iteration ends without a traceback
