@@ -45,14 +45,14 @@ manifest provably cannot be committed (the Litmus execution plane — see below)
 
 - `apps/infra/<component>/` — platform components: `sources`, `observability`, `istio`,
   `gateway-api` (the CRDs), `gateway` (the `Gateway` and the UIs' `HTTPRoute`s), `gitea`,
-  `metrics-server`, `knative`, `cilium`. One directory per component, no `base|lib|common|local` tiers.
+  `metrics-server`, `cilium`. One directory per component, no `base|lib|common|local` tiers.
   A component gets an `envs/<class>/` overlay only when it actually varies per cluster —
   none currently do.
 
 - `apps/apps/<app>/` — workloads: `litmus`, `monitoring`, `loadtest` (Locust, Core: it
   browses sock-shop through the Gateway all the time; its locustfile is a
-  `configMapGenerator` source), `knative` and `doom` (Trials, CONTEXT.md: they come up
-  with every cold rebuild, and no Core Kustomization depends on them), and `sock-shop` as
+  `configMapGenerator` source), `doom` (a Trial, CONTEXT.md: it comes up with every cold
+  rebuild, and no Core Kustomization depends on it), and `sock-shop` as
   `base/` + `flavours/{weak,resilient}/`.
 
 - `experiments/`, `faults/` — the ChaosHub. **The directory names are the contract**;
@@ -178,7 +178,6 @@ split. Load-bearing edges:
 - `infra-istio` depends on `infra-gateway-api` (the CRDs); `infra-gateway` depends on
   `infra-istio`, `infra-observability` and `infra-gitea` (istiod, and its routes' namespaces);
   `litmus` depends on `infra-gateway-api` too (its portal's `HTTPRoute`)
-- `knative-config` (the `KnativeEventing` CR) depends on `infra-knative` (the operator)
 
 `apps/apps/sock-shop` deliberately gets **no** Kustomization — the chaos workflow
 deploys and removes it. It is meshed (its Namespace has `istio-injection: enabled`,
@@ -186,10 +185,9 @@ ADR 0003), which relies on cilium's `socketLB.hostNamespaceOnly: true`; Kiali re
 kube-prometheus-stack's Prometheus.
 
 `postBuild.substitute` is on every `infra-*` Kustomization and **off** the app ones.
-The variables themselves are vestigial, but strict-mode envsubst is what the
-`kustomize.toolkit.fluxcd.io/substitute: disabled` patches in
-`apps/infra/knative/kustomization.yaml` work around — turning it off would quietly
-make those patches meaningless.
+Cilium's release reads `cluster_name` from it; the other variables are vestigial. Flux
+substitutes in strict mode, so a literal `$VAR` in a vendored manifest fails the whole
+Kustomization: opt that resource out with `kustomize.toolkit.fluxcd.io/substitute: disabled`.
 
 ## Currently disabled components
 
@@ -201,10 +199,6 @@ Kept in-tree but commented out of their kustomizations, each with the reason inl
 
 Since ordering is per-component, one ImagePullBackOff now holds only its own
 Kustomization non-ready instead of all of infra plus everything downstream.
-
-The kind node image (v1.36.4) clears the 1.22 Knative operator's Kubernetes ≥ 1.34
-floor, so the 1.21.4 hold is no longer forced. On the bump, re-check the `substitute: disabled` patch list with
-`grep -n '\$' operator-*.yaml` on every bump. Tracked in `docs/plans/knative/`.
 
 ## Flux connects the Litmus execution plane
 
@@ -286,7 +280,7 @@ pins the right one.
 
 `tf/variables.tf` pins the kind node image at **v1.36.4**, a Shared Component kept at
 flux-conductr's version. The floors under it: Flux 2.9+ needs Kubernetes ≥ 1.33 (below
-that the whole stack breaks, not just Flux), and the 1.22 Knative operator needs ≥ 1.34.
+that the whole stack breaks, not just Flux).
 
 ## Proxy / custom CA support
 
@@ -371,7 +365,7 @@ Plans and Tickets live under `docs/plans/<slug>/` (`spec.md` + `issues/NN-<slug>
 Backlog in `docs/TODO.md` — no external tracker. See
 [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
 
-Current themes: `chaos-hub`, `chaos-execution`, `sock-shop`, `observability`, `knative`,
+Current themes: `chaos-hub`, `chaos-execution`, `sock-shop`, `observability`,
 `networking`, `tooling-dx`, `ci-testing`, `secrets`, `sibling-alignment`.
 
 ### Triage labels

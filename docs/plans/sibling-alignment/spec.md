@@ -30,8 +30,8 @@ the decisions that need a why are ADRs
 - **Layout** stays (`envs/` + `apps/infra` + `apps/apps`); `flux-conductr` has
   since adopted it.
 - **Components**. Core: sources, cilium, observability, monitoring, litmus and
-  the connect Job, Gitea, Istio and Kiali, Locust, Tempo. Trials: Knative,
-  Doom, the OpenTelemetry Astronomy Shop. Deleted: the dormant components, the
+  the connect Job, Gitea, Istio and Kiali, Locust, Tempo. Trials: Knative
+  (removed 2026-12-23: nothing used it), Doom, the OpenTelemetry Astronomy Shop. Deleted: the dormant components, the
   Istio Helm-403 workarounds, `envs/production`, MetalLB, the `istio-ingress`
   chart, and Zipkin and Jaeger once Tempo works.
 - **Mesh** (ADR 0003): sock-shop is meshed by default; Istio is the Gateway API

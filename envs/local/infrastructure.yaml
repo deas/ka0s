@@ -5,12 +5,11 @@
 # also means a single unhealthy component no longer holds the whole platform
 # non-ready (see the eventrouter note in AGENTS.md for why that used to bite).
 #
-# postBuild.substitute stays on every infra Kustomization because that is where it
-# was before. The variables themselves are vestigial - nothing under apps/infra
-# references them - but strict-mode envsubst is exactly what the
-# `kustomize.toolkit.fluxcd.io/substitute: disabled` patches in
-# apps/infra/knative/kustomization.yaml work around, so dropping it here would
-# quietly make those patches meaningless.
+# postBuild.substitute stays on every infra Kustomization: cilium's release reads
+# `cluster_name` from it (see apps/infra/cilium/release-cilium.yaml); the other
+# variables are vestigial. Flux substitutes in strict mode, so a literal `$VAR` in
+# a vendored manifest fails the whole Kustomization - opt that resource out with
+# the `kustomize.toolkit.fluxcd.io/substitute: disabled` annotation.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
@@ -184,26 +183,3 @@ spec:
       aws_acc_id: "TODO"
       # Consumed by apps/infra/cilium/release-cilium.yaml - see the comment there.
       cluster_name: ka0s
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: infra-knative
-  namespace: flux-system
-spec:
-  # A Trial (knative 01, 02): nothing Core depends on it.
-  interval: 10m0s
-  dependsOn:
-    - name: infra-sources
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-  path: ./apps/infra/knative
-  prune: true
-  wait: true # the operator has to be up before apps/apps/knative applies its CRs
-  timeout: 10m0s
-  postBuild:
-    substitute:
-      gitops_branch: main
-      env: testing
-      aws_acc_id: "TODO"

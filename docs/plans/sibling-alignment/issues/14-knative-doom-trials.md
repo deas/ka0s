@@ -29,3 +29,7 @@ carry `Type: Trial`. No Core Kustomization depends on `infra-knative`,
 `knative-config` or `doom` (checked on the rendered env). README and AGENTS.md
 mark both. On a cold rebuild (`make cluster-down cluster-up`) all three came
 up Ready, and `make test` passed (the Baseline met in about 12 minutes).
+
+2026-12-23 — Knative is no longer a Trial: a human removed it, as nothing used it: no Broker, Trigger, Source or Knative Service, Serving never enabled, and no Experiment touched it, for 11 pods and about 850 MiB on the node.
+It went in two commits so the operator could finalize its `KnativeEventing`
+first (`knative-config`, then `infra-knative`). Doom stays.

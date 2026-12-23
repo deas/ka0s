@@ -17,8 +17,8 @@ If you just want to kick the Chaos tires quickly, or if you want to build a long
 Chaos environment: This might be a place to start.
 
 Experimentation is a natural element of Chaos Engineering. However, it should be just as
-natural in Software Development in general. That is why you might encounter bits (such as
-Knative) with no strong Chaos Engineering relationship in this repo. Those are meant to
+natural in Software Development in general. That is why you might encounter bits with no
+strong Chaos Engineering relationship in this repo. Those are meant to
 be optional.
 
 This repo is derived from [flux-conductr](https://github.com/deas/flux-conductr). Its
@@ -78,9 +78,8 @@ of failing loudly. Do not restructure them casually.
 - Tightly integrated Prometheus Stack including Grafana provisioned for the Sock Shop
   application
 - Loki
-- Istio Eventing/Serving/Tracing (zipkin)
+- Istio and Kiali, tracing (zipkin)
 - Cilium
-- Knative (a Trial)
 - [Locust](https://locust.io/) load, always on: it browses sock-shop through the Gateway, its UI is a listener
 - Portal API usage examples
 - Support for deployment in proxy/custom CA environments
@@ -231,7 +230,7 @@ the conventions.
 
 Themes: [`chaos-hub`](./docs/plans/chaos-hub),
 [`chaos-execution`](./docs/plans/chaos-execution), [`sock-shop`](./docs/plans/sock-shop),
-[`observability`](./docs/plans/observability), [`knative`](./docs/plans/knative),
+[`observability`](./docs/plans/observability),
 [`networking`](./docs/plans/networking), [`tooling-dx`](./docs/plans/tooling-dx),
 [`ci-testing`](./docs/plans/ci-testing), [`secrets`](./docs/plans/secrets),
 [`sibling-alignment`](./docs/plans/sibling-alignment).
@@ -247,8 +246,6 @@ There are also `TODO` tags in the code - they carry context.
 - Some experiments from `litmus-go` appear to rely on `/var/run/docker.sock` which does
   not exist with containerd based environments
   ([see](https://docs.litmuschaos.io/docs/troubleshooting)).
-- The Knative operator is still at **1.21.4**, not the newest 1.22.x. The v1.36.4 node
-  image meets 1.22's Kubernetes ≥ 1.34 floor; the bump is tracked in `docs/plans/knative/`.
 - `eventrouter` is currently **disabled**: `gcr.io/heptio-images/eventrouter` now answers
   403 and the project is archived.
 - Litmus 3.x is ChaosCenter (control plane) only. There is no `SELF_AGENT` any more, so
@@ -264,8 +261,6 @@ There are also `TODO` tags in the code - they carry context.
 - `tf/` declares **two** kubectl providers (`gavinbunney` and `alekc`) because the
   upstream `deas/terraform-modules`, pinned at `?ref=main`, disagrees with itself. See
   `docs/plans/tooling-dx/issues/05-collapse-kubectl-providers.md`.
-- Knative deployment straight from a github release is not possible; upstream yaml still
-  needs tweaks to play with GitOps "... configured" / managed fields.
 - ~~Istio Ingress appears to have an image pulling issue, so it takes a while to come up.~~
   It was not the images, and it never came up. `kube_proxy_mode = "none"` plus cilium's
   default `kubeProxyReplacement: false` meant nothing implemented Services for
@@ -284,8 +279,5 @@ There are also `TODO` tags in the code - they carry context.
 - [Ways of structuring your repositories](https://fluxcd.io/flux/guides/repository-structure/)
 - [LitmusChaos docs](https://docs.litmuschaos.io/)
 - https://docs.cilium.io/en/stable/network/istio/
-- https://knative.dev/docs/install/installing-istio/#installing-istio
-- [Running Knative with Istio in a Kind Cluster (old!)](https://www.arthurkoziel.com/running-knative-with-istio-in-kind/)
-- [Install Knative using quickstart](https://knative.dev/docs/getting-started/quickstart-install/)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

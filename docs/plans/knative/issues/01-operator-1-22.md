@@ -1,6 +1,6 @@
 # Move Knative to the 1.22.x operator
 
-Status: needs-triage
+Status: wontfix — Knative is removed, 2026-12-23
 Blocked by: none
 Type: Trial
 
@@ -25,3 +25,5 @@ and a single unescaped `$VAR` fails the whole Kustomization.
 2026-12-22 — sibling-alignment 17 raised `kind_cluster_image` to v1.36.4, so
 the Kubernetes floor no longer blocks this; only the operator bump and the
 substitute re-check remain.
+
+2026-12-23 — A human chose to remove Knative rather than bump it: nothing used it: no Broker, Trigger, Source or Knative Service, Serving never enabled, and no Experiment touched it, for 11 pods and about 850 MiB on the node.

@@ -23,9 +23,9 @@ reverts, so change it in git.
   and `apps.yaml` hold one Flux `Kustomization` per component with `dependsOn`.
   Envs: `local` (default), `local-proxy`.
 - `apps/infra/<component>/` — platform components (`sources`, `observability`, `istio`,
-  `istio-ingress`, `knative`, `cilium`, …). One dir per component; an `envs/<class>/`
+  `istio-ingress`, `cilium`, …). One dir per component; an `envs/<class>/`
   overlay only where it actually varies per cluster.
-- `apps/apps/<app>/` — workloads (`litmus`, `monitoring`, `knative`, `doom`,
+- `apps/apps/<app>/` — workloads (`litmus`, `monitoring`, `loadtest`, `doom`,
   `sock-shop` as `base/` + `flavours/{weak,resilient}/`).
 - `experiments/`, `faults/` — the ChaosHub. **The directory names are the contract** —
   do not restructure. A wrong name reports zero faults rather than erroring.
@@ -57,10 +57,9 @@ CI gates: `make fmt` (`tofu fmt`), `make lint` (`tflint`), `make test-unit`, `ma
   `admin`/`litmus` password is rotated; the Job rotates it to a generated one in the
   `litmus-admin` Secret (`make litmus-login`).
 - **Flux runs postBuild envsubst in strict mode**, so a literal `$VAR` in a vendored
-  manifest fails the *whole* Kustomization. The knative operator manifests opt out
-  per-resource via `kustomize.toolkit.fluxcd.io/substitute: disabled` patches.
+  manifest fails the *whole* Kustomization. Opt such a resource out with a
+  `kustomize.toolkit.fluxcd.io/substitute: disabled` annotation.
 - **`validate.sh` needs mikefarah `yq`**, not the python jq-wrapper of the same name.
-- **Do not bump Knative to 1.22.x** without raising `kind_cluster_image` to 1.34+.
 - **Flux 2.9.x requires Kubernetes ≥ 1.33** — hence the 1.33 kind node image pin.
 - **`tf/` declares two kubectl providers on purpose** — the upstream modules disagree.
 

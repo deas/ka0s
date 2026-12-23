@@ -104,6 +104,6 @@ _Avoid_: common component
 
 **Trial**:
 A component or flow on the cluster that a claimed Ticket backs but the Baseline
-does not depend on (e.g. Knative). It comes up with every cold rebuild, yet the
+does not depend on (e.g. Doom). It comes up with every cold rebuild, yet the
 cluster is healthy without it. It may graduate to Core Component.
 _Avoid_: experiment (in the sibling sense), optional, beta
