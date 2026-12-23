@@ -322,6 +322,21 @@ an `HTTPRoute`, not a `LoadBalancer` Service.
 - Open work is in `docs/plans/` and `docs/TODO.md` (below) and as `TODO` comments
   in-tree.
 
+## Secrets
+
+**SOPS** with GPG, as in flux-conductr: rules in `.sops.yaml` (`*.yaml`, only
+`data`/`stringData` encrypted, fingerprint `98ADF6C1D6FA00692D8138C82CE94323EC77CD3B`).
+Encrypt with `sops -e -i <file>` before committing any secret containing real
+credentials. Keys come from `make gen-keys` (`tools/gen-keys.sh`, unprotected so Flux can
+use the private one); `make import-keys` puts them in your keyring. The private ones in
+`keys/` are gitignored; the public halves are tracked. Every Flux Kustomization decrypts
+(a patch in `envs/<env>/kustomization.yaml`) with the `sops-gpg` Secret OpenTofu creates
+from `keys/ka0s-priv.asc` (`sops_gpg_key_path`, the Out-of-git Input), empty without it.
+Nothing enabled is encrypted, so the cluster needs no key. Never commit plaintext secrets,
+private keys, `tf/terraform.tfvars` or tofu state. Secrets the cluster needs at bootstrap
+(the Receiver token, the commit-status token) are created by OpenTofu, not committed.
+`validate.sh` skips Secrets: encrypted ones carry a `sops` field.
+
 ## Coding principles
 
 When writing code, you MUST follow these principles:

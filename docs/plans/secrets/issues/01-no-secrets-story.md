@@ -1,6 +1,6 @@
 # There is no secrets story
 
-Status: needs-triage
+Status: done
 Blocked by: none
 
 ka0s has no way to commit a secret. `apps/apps/flux-system/secret-regcred.yaml`
@@ -15,3 +15,7 @@ argocd-conductr prefers **Sealed Secrets** (`kubeseal`, cert at
 
 Flux makes the SOPS half easy - `Kustomization.spec.decryption` is native, no
 kustomize-sops plugin needed - so wiring it up is mostly a decision, not work.
+
+## Comments
+
+2026-12-23 — done by sibling-alignment 09: SOPS with GPG, as flux-conductr.
