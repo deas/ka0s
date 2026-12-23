@@ -25,3 +25,6 @@ OpenTelemetry Collector, Shared Components at the same exact chart versions,
 pinned by argocd-conductr's 04 first. The user chose to wait for those versions
 rather than pin them here, so this Ticket waits on that one, nothing built.
 12 is done.
+
+2026-12-23 — When this lands, bring the Astronomy Shop back (21's last
+comment) so its traces are part of the evidence for 21's decision.

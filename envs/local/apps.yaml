@@ -115,22 +115,3 @@ spec:
   path: ./apps/apps/doom
   prune: true
   timeout: 5m0s
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: astronomy-shop
-  namespace: flux-system
-spec:
-  # A Trial (sibling-alignment 21): nothing Core depends on it.
-  interval: 10m0s
-  dependsOn:
-    - name: infra-sources # the open-telemetry HelmRepository
-    - name: infra-istio # its namespace is meshed
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-  path: ./apps/apps/astronomy-shop
-  prune: true
-  wait: true
-  timeout: 15m0s

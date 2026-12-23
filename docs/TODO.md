@@ -12,6 +12,7 @@ A human closes an item: deletes it, or turns it into a Ticket under
 
 - [ ] Astronomy Shop (sibling-alignment 21's Answer): make it the target, keep it
       beside sock-shop as a Trial, or drop it. It costs about 4 GiB on the node.
+      Off the cluster until Tempo lands (20); decide once its traces show.
 
 ## Loose ends
 

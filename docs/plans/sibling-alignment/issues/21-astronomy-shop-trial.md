@@ -52,3 +52,10 @@ The decision (successor, keep both, or drop) is in the Backlog.
 
 2026-12-22 — acceptance follows the Trial definition adopted from
 argocd-conductr (commit 9651e4f): a Trial comes up with every cold rebuild.
+
+2026-12-23 — Off the cluster until Tempo lands (20), the user's choice: its
+main advantage over sock-shop, traces from every service, cannot show before
+then, while it costs about 4 GiB always on. Its Kustomization is gone from
+both envs; `apps/apps/astronomy-shop`, the `open-telemetry` HelmRepository and
+the Experiment in `assets/litmus/` stay. To bring it back, restore the
+`astronomy-shop` Kustomization (in `e80f9e5`'s `envs/*/apps.yaml`).
