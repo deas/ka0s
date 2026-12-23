@@ -1,0 +1,42 @@
+# The Astronomy Shop Trial's one Experiment (sibling-alignment 21): delete
+# product-catalog's pod while the product API is probed through frontend-proxy.
+# Standalone, not hub content: kubectl create -f this file.
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  name: astronomy-shop-product-catalog-pod-delete
+  namespace: litmus
+spec:
+  appinfo:
+    appns: astronomy-shop
+    applabel: opentelemetry.io/name=product-catalog
+    appkind: deployment
+  engineState: active
+  chaosServiceAccount: litmus-admin
+  jobCleanUpPolicy: retain
+  experiments:
+    - name: pod-delete
+      spec:
+        probe:
+          - name: check-products-api
+            type: httpProbe
+            httpProbe/inputs:
+              url: http://frontend-proxy.astronomy-shop.svc.cluster.local:8080/api/products
+              method:
+                get:
+                  criteria: "=="
+                  responseCode: "200"
+            mode: Continuous
+            runProperties:
+              probeTimeout: 2s
+              interval: 1s
+              retry: 2
+              probePollingInterval: 1s
+        components:
+          env:
+            - name: TOTAL_CHAOS_DURATION
+              value: "30"
+            - name: CHAOS_INTERVAL
+              value: "10"
+            - name: FORCE
+              value: "false"
