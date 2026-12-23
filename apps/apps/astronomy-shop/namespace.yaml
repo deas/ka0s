@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: astronomy-shop
+  labels:
+    # Meshed like sock-shop (ADR 0003), so the Trial also answers whether it
+    # runs in the mesh.
+    istio-injection: enabled

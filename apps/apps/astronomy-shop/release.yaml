@@ -1,0 +1,51 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: astronomy-shop
+spec:
+  releaseName: astronomy-shop
+  chart:
+    spec:
+      chart: opentelemetry-demo
+      version: "0.43.1"
+      sourceRef:
+        kind: HelmRepository
+        name: open-telemetry
+        namespace: flux-system
+  interval: 30m
+  timeout: 15m
+  install:
+    remediation:
+      retries: 3
+  values:
+    # ka0s has its own Prometheus and Grafana; Tempo waits on sibling-alignment 20.
+    jaeger:
+      enabled: false
+    grafana:
+      enabled: false
+    prometheus:
+      enabled: false
+    opensearch:
+      enabled: false
+    components:
+      # The LLM add-ons (about 1.5Gi): not what a chaos target needs.
+      agent:
+        enabled: false
+      chatbot:
+        enabled: false
+      mcp:
+        enabled: false
+    opentelemetry-collector:
+      config:
+        # Its backends are off above, so every pipeline ends in debug.
+        service:
+          pipelines:
+            traces:
+              exporters: [debug, span_metrics]
+            metrics:
+              exporters: [debug]
+            logs:
+              exporters: [debug]
+            profiles:
+              exporters:
+                - debug

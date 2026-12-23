@@ -16,5 +16,6 @@ resources:
   - openzipkin.yaml
   - cilium.yaml
   - deas.yaml
+  - open-telemetry.yaml
   # - jaegertracing.yaml
   # - kubernetes-event-exporter.yaml
