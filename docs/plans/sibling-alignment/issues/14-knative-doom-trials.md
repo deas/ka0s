@@ -1,6 +1,6 @@
 # 14 — Knative and Doom become Trials
 
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Both come up with every cold rebuild, and the Baseline does not depend on
@@ -11,12 +11,21 @@ deploys again or its Ticket says what it becomes instead.
 
 ## Acceptance
 
-- [ ] Fresh cluster: Knative and Doom come up; no Core Kustomization depends on them; `make test` passes
-- [ ] Knative and Doom Tickets carry `Type: Trial`
-- [ ] README's goal list and AGENTS.md mark both as Trials
+- [x] Fresh cluster: Knative and Doom come up; no Core Kustomization depends on them; `make test` passes
+- [x] Knative and Doom Tickets carry `Type: Trial`
+- [x] README's goal list and AGENTS.md mark both as Trials
 
 ## Comments
 
 2026-12-22 — rewritten before anyone claimed it: the user adopted
 argocd-conductr's Trial definition (its commit 9651e4f), under which a Trial
 comes up with every cold rebuild instead of being off on a fresh clone.
+
+**2026-12-23 — done.** Doom deploys again: `release-doom.yaml` is back in its
+kustomization, pinned to deas's `doom` chart 0.1.2 (kubedoom 0.5.0), its
+Kustomization after `infra-sources`. Its Trial Ticket is chaos-execution 04
+(cluster-admin, every namespace a target, amd64 only); Knative's 01 and 02
+carry `Type: Trial`. No Core Kustomization depends on `infra-knative`,
+`knative-config` or `doom` (checked on the rendered env). README and AGENTS.md
+mark both. On a cold rebuild (`make cluster-down cluster-up`) all three came
+up Ready, and `make test` passed (the Baseline met in about 12 minutes).

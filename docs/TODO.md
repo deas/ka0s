@@ -10,6 +10,9 @@ A human closes an item: deletes it, or turns it into a Ticket under
 - [ ] sibling-alignment 20 (Tempo): waits on `argocd-conductr`'s observability 04
       to pin the Tempo and OpenTelemetry Collector chart versions.
 
+- [ ] Astronomy Shop (sibling-alignment 21's Answer): make it the target, keep it
+      beside sock-shop as a Trial, or drop it. It costs about 4 GiB on the node.
+
 ## Loose ends
 
 From the sibling-alignment grilling (2026-12-21), see
