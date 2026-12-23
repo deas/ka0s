@@ -12,6 +12,7 @@ spec:
         kind: HelmRepository
         name: deas
         namespace: flux-system
+      version: "0.1.2"
   interval: 5m
   install:
     remediation:

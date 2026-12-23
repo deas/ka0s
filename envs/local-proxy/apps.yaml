@@ -132,6 +132,7 @@ metadata:
   name: knative-config
   namespace: flux-system
 spec:
+  # A Trial (knative 01, 02): nothing Core depends on it.
   interval: 10m0s
   dependsOn:
     - name: infra-knative
@@ -148,7 +149,10 @@ metadata:
   name: doom
   namespace: flux-system
 spec:
+  # A Trial (chaos-execution 04): nothing Core depends on it.
   interval: 10m0s
+  dependsOn:
+    - name: infra-sources # the deas HelmRepository
   sourceRef:
     kind: GitRepository
     name: flux-system

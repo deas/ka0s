@@ -4,4 +4,4 @@ buildMetadata: [originAnnotations]
 namespace: doom
 resources:
   - namespace.yaml
-#  - release-doom.yaml
+  - release-doom.yaml

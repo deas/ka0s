@@ -191,6 +191,7 @@ metadata:
   name: infra-knative
   namespace: flux-system
 spec:
+  # A Trial (knative 01, 02): nothing Core depends on it.
   interval: 10m0s
   dependsOn:
     - name: infra-sources

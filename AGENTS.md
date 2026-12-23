@@ -51,7 +51,8 @@ manifest provably cannot be committed (the Litmus execution plane — see below)
 
 - `apps/apps/<app>/` — workloads: `litmus`, `monitoring`, `loadtest` (Locust, Core: it
   browses sock-shop through the Gateway all the time; its locustfile is a
-  `configMapGenerator` source), `knative`, `doom`, and `sock-shop` as
+  `configMapGenerator` source), `knative` and `doom` (Trials, CONTEXT.md: they come up
+  with every cold rebuild, and no Core Kustomization depends on them), and `sock-shop` as
   `base/` + `flavours/{weak,resilient}/`.
 
 - `experiments/`, `faults/` — the ChaosHub. **The directory names are the contract**;

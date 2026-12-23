@@ -2,6 +2,7 @@
 
 Status: needs-triage
 Blocked by: none
+Type: Trial
 
 The operator is deliberately held at **1.21.4**. The 1.22 operator hard-fails at
 startup with:

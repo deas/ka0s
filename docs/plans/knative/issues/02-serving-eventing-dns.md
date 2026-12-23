@@ -2,6 +2,7 @@
 
 Status: needs-triage
 Blocked by: none
+Type: Trial
 
 Only `KnativeEventing` is deployed (`apps/apps/knative/eventing.yaml`);
 `KnativeServing` is not, and there is no DNS wiring for it.

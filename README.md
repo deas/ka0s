@@ -80,14 +80,14 @@ of failing loudly. Do not restructure them casually.
 - Loki
 - Istio Eventing/Serving/Tracing (zipkin)
 - Cilium
-- Knative
+- Knative (a Trial)
 - [Locust](https://locust.io/) load, always on: it browses sock-shop through the Gateway, its UI is a listener
 - Portal API usage examples
 - Support for deployment in proxy/custom CA environments
 - Flux + OpenTofu deployment
 - `mise` for uniform tool versions locally and in CI
 - `make` based tasks, one front door
-- Doom (Opt-In/Next Gen)
+- Doom, kubedoom (a Trial)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
