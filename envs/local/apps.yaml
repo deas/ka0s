@@ -80,25 +80,6 @@ spec:
   wait: true
   timeout: 5m0s
 ---
-# The KnativeEventing CR - needs the operator from infra-knative to be up, which
-# is what that Kustomization's `wait: true` guarantees.
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: knative-config
-  namespace: flux-system
-spec:
-  # A Trial (knative 01, 02): nothing Core depends on it.
-  interval: 10m0s
-  dependsOn:
-    - name: infra-knative
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-  path: ./apps/apps/knative
-  prune: true
-  timeout: 5m0s
----
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
