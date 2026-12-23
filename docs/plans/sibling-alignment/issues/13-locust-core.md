@@ -38,3 +38,8 @@ command now caps `ulimit -n` at 65536 (both flavours and `app-manifest/`).
 
 tooling-dx 04 does not cover the Locust target, so it is unchanged. `make test`
 passes on a fresh cluster.
+
+2026-12-23 — "No traceback" held for HTTP errors only. On a refused connection
+(the Gateway not up yet after a node restart) Locust's `response.ok` re-raises
+the `ConnectionError`, and the task logged a traceback. The guard now checks
+`status_code == 200` (0 on a connection error).

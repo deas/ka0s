@@ -14,7 +14,8 @@ class WebTasks(TaskSet):
     def load(self):
         base64string = base64.b64encode(bytes('user:password', 'utf-8')).decode("ascii")
         response = self.client.get("/catalogue")
-        catalogue = response.json() if response.ok else None
+        # status_code, not ok: on a refused connection Locust's ok re-raises
+        catalogue = response.json() if response.status_code == 200 else None
         if not isinstance(catalogue, list) or not catalogue:
             # no target between Experiment runs, or it is failing: the failed
             # request is counted, the iteration ends without a traceback
