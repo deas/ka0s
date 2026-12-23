@@ -54,3 +54,10 @@ Flux's revision 2 (`0.65.0+dd38b3379259`), and a re-plan shows only the delibera
 `gitea_push` / `gitea_status_token` replacements. Not tested: a cold `cluster-up` (the
 install path) and the `local-proxy` env. The helm CLI was already a prerequisite
 (`.tool-versions`). flux-conductr still has the old code; nothing filed there.
+
+2026-12-23 — Cold `make cluster-down && make cluster-up` of `local` on the human's
+request: `terraform_data.flux_operator` installed chart 0.65.0 (revision 1), Flux
+upgraded it to `0.65.0+dd38b3379259` (revision 2), all 14 Kustomizations and every
+HelmRelease came up Ready with no failing pods, and a following `tofu plan` succeeds,
+showing only the `gitea_push` / `gitea_status_token` replacements. `local-proxy` is
+still untested.
