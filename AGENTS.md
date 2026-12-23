@@ -147,8 +147,9 @@ Lanes are cut from and merged into `wip` (`.lane`).
    add its own `cluster_name`. See
    `docs/plans/networking/issues/05-flux-adoption-drops-k8sservicehost.md`.
 3. optional coredns patching, via `github.com/deas/terraform-modules` (pinned ref).
-4. `helm_release.flux_operator` and `kubectl_manifest.flux_instance` — the Flux
-   Operator chart and the `FluxInstance`, both **read from**
+4. `terraform_data.flux_operator` and `kubectl_manifest.flux_instance` — the Flux
+   Operator chart (a one-time `helm install`, skipped when the release exists; Flux
+   owns it after that, tooling-dx 08) and the `FluxInstance`, both **read from**
    `envs/<env>/flux-system/` (`var.flux_system_path`), plus `var.bootstrap_path`'s
    manifests (local-proxy's `ca-certs`) before the `FluxInstance`. Its sync URL is
    set to the Git Server (`var.git_server`).

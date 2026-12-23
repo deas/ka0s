@@ -1,6 +1,6 @@
 # tofu plan fails once Flux has upgraded the flux-operator release
 
-Status: needs-triage
+Status: done
 Blocked by: none
 
 On a cluster Flux has taken over, a read-only plan of the `local` env (workspace
@@ -44,3 +44,13 @@ it there.
 
 2026-12-23 — Found while checking tooling-dx 03 with a read-only
 `tofu plan -var-file=local.tfvars -lock=false`.
+
+2026-12-23 — Fixed on the human's request. `helm_release.flux_operator` became
+`terraform_data.flux_operator`: a local-exec that runs `helm install` of the same chart
+and version only when `helm status` finds no release, so later plans resolve nothing.
+A `removed { lifecycle { destroy = false } }` block drops the old release from existing
+state without uninstalling it. Applied on the live `ka0s` cluster: the release stayed at
+Flux's revision 2 (`0.65.0+dd38b3379259`), and a re-plan shows only the deliberate
+`gitea_push` / `gitea_status_token` replacements. Not tested: a cold `cluster-up` (the
+install path) and the `local-proxy` env. The helm CLI was already a prerequisite
+(`.tool-versions`). flux-conductr still has the old code; nothing filed there.

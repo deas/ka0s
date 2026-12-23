@@ -6,7 +6,9 @@ locals {
   flux_operator_docs = [for d in split("\n---\n", file("${local.repo_root}/${var.flux_system_path}/flux-operator.yaml")) : yamldecode(d)]
   flux_operator_url  = one([for d in local.flux_operator_docs : d.spec.url if d.kind == "OCIRepository"])
   flux_operator_tag  = one([for d in local.flux_operator_docs : d.spec.ref.tag if d.kind == "OCIRepository"])
-  flux_instance      = yamldecode(file("${local.repo_root}/${var.flux_system_path}/flux-instance.yaml"))
+  # the kind cluster when tofu makes one, else the current kubectl context
+  kube_context_flag = var.kind_cluster_name != null ? "--kube-context kind-${var.kind_cluster_name}" : ""
+  flux_instance     = yamldecode(file("${local.repo_root}/${var.flux_system_path}/flux-instance.yaml"))
 
   # The Git Server (CONTEXT.md): the in-cluster Gitea by default, read from
   # the files Flux manages it from afterwards, as in flux-conductr.
@@ -150,18 +152,28 @@ resource "helm_release" "cilium" {
   # values     = [file("cilium-values.yaml")]
 }
 
-resource "helm_release" "flux_operator" {
-  name             = "flux-operator"
-  repository       = trimsuffix(local.flux_operator_url, "/flux-operator")
-  chart            = "flux-operator"
-  version          = local.flux_operator_tag
-  namespace        = "flux-system"
-  create_namespace = true
-  depends_on       = [helm_release.cilium]
-  # Flux upgrades it from flux-system/flux-operator.yaml and records the
-  # chart's OCI digest in the version (0.65.0+<digest>).
+# Installed once with the helm CLI, then Flux owns and upgrades it from
+# flux-system/flux-operator.yaml (ADR 0002). A helm_release here broke every
+# later plan: Flux records the chart's OCI digest in the release version
+# (0.65.0+<digest>) and the provider re-resolves the chart at that version,
+# a tag that does not exist (tooling-dx 08).
+resource "terraform_data" "flux_operator" {
+  provisioner "local-exec" {
+    command = <<-EOT
+      helm ${local.kube_context_flag} -n flux-system status flux-operator >/dev/null 2>&1 ||
+      helm ${local.kube_context_flag} -n flux-system install flux-operator \
+        ${local.flux_operator_url} --version ${local.flux_operator_tag} --create-namespace --wait
+    EOT
+  }
+  depends_on = [helm_release.cilium]
+}
+
+# Clusters made before tooling-dx 08 have the release in state: forget it,
+# leaving it installed for Flux.
+removed {
+  from = helm_release.flux_operator
   lifecycle {
-    ignore_changes = [version]
+    destroy = false
   }
 }
 
@@ -175,7 +187,7 @@ data "kubectl_file_documents" "bootstrap" {
 resource "kubectl_manifest" "bootstrap" {
   for_each   = var.bootstrap_path != null ? data.kubectl_file_documents.bootstrap[0].manifests : {}
   yaml_body  = each.value
-  depends_on = [helm_release.flux_operator]
+  depends_on = [terraform_data.flux_operator]
 }
 
 # Always there, so the Kustomizations' decryption works without the key as
@@ -186,7 +198,7 @@ resource "kubernetes_secret_v1" "sops_gpg" {
     namespace = "flux-system"
   }
   data       = fileexists(var.sops_gpg_key_path) ? { "sops.asc" = file(var.sops_gpg_key_path) } : {}
-  depends_on = [helm_release.flux_operator]
+  depends_on = [terraform_data.flux_operator]
 }
 
 resource "random_password" "gitea_receiver_token" {
@@ -204,7 +216,7 @@ resource "kubernetes_secret_v1" "gitea_receiver_token" {
   data = {
     token = random_password.gitea_receiver_token.result
   }
-  depends_on = [helm_release.flux_operator]
+  depends_on = [terraform_data.flux_operator]
 }
 
 resource "helm_release" "gitea" {
@@ -243,7 +255,7 @@ resource "terraform_data" "gitea_status_token" {
       KIND_CLUSTER = var.kind_cluster_name
     }
   }
-  depends_on = [terraform_data.gitea_push, helm_release.flux_operator]
+  depends_on = [terraform_data.gitea_push, terraform_data.flux_operator]
 }
 
 resource "kubectl_manifest" "flux_instance" {
@@ -253,7 +265,7 @@ resource "kubectl_manifest" "flux_instance" {
     })
   }))
   depends_on = [
-    helm_release.flux_operator,
+    terraform_data.flux_operator,
     kubectl_manifest.bootstrap,
     kubernetes_secret_v1.gitea_receiver_token,
     kubernetes_secret_v1.sops_gpg,
