@@ -1,6 +1,6 @@
 # kube-proxy was absent and nothing replaced it
 
-Status: ready-for-human
+Status: done
 Blocked by: none
 
 **Fixed** in the same change that found it. Recorded because the symptom was misfiled as
@@ -83,3 +83,11 @@ and the very next `istio-ingress` ReplicaSet logged `SuccessfulCreate` instead o
 template, so flipping it on an existing cluster does **not** roll the agents by itself —
 it needs `kubectl -n kube-system rollout restart ds/cilium`. A cluster built from scratch
 starts with the correct value and needs nothing.
+
+## Comments
+
+2026-12-23 — Closed by a human's call, after a re-check on the live cluster:
+`kubeProxyReplacement: true` in `release-cilium.yaml`, `cilium-dbg status` reports
+`KubeProxyReplacement: True`, and there is no kube-proxy pod. The note for live
+clusters is superseded: the release sets `rollOutCiliumPods: true`
+(sibling-alignment 12), so a `cilium-config` change rolls the agents by itself.

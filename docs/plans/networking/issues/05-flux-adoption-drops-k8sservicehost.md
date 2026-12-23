@@ -1,6 +1,6 @@
 # Flux adopting the cilium release used to brick the CNI
 
-Status: ready-for-human
+Status: done
 Blocked by: none
 
 **Fixed** in the same change that found it — this file records the failure mode, because
@@ -103,3 +103,13 @@ it cannot envsubst — verified with `tofu console`.
   `cluster_name` is not one of them.
 - `envs/production` has no `infra-cilium` (cilium here is kind-specific), so it needs
   nothing.
+
+## Comments
+
+2026-12-23 — Closed by a human's call, after a re-check on the live cluster (Flux
+owns the cilium release, Ready, chart 1.20.6): `release-cilium.yaml` still carries
+`k8sServiceHost: ${cluster_name}-control-plane` / `k8sServicePort: 6443`, both envs
+substitute `cluster_name` matching their `kind_cluster_name` (`ka0s`, `ka0s-proxy`),
+and the agent runs with `KUBERNETES_SERVICE_HOST=ka0s-control-plane`. Since this was
+written, `envs/production` and Knative are gone, and the env headers name
+`cluster_name` as the one live substitute variable.
