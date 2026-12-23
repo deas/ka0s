@@ -190,3 +190,21 @@ image-summary: ## Show deployed images
 show-kiali-token: ## Show kiali token
 	@$(KUBECTL) -n istio-system get $$($(KUBECTL) -n istio-system get secret -o name | grep secret/kiali) --template={{.data.token}} | base64 --decode; echo
 
+.PHONY: litmus-mongo-login
+litmus-mongo-login: ## Print the litmus MongoDB root user and password, one per line
+	@echo root
+	@$(KUBECTL) -n $(LITMUS_NS) get secret litmus-mongodb -o jsonpath='{.data.mongodb-root-password}' | base64 -d; echo
+
+# The replica-set URI finds the primary, so writes work whichever pod holds it.
+.PHONY: litmus-mongo-shell
+litmus-mongo-shell: ## Open mongosh on the litmus MongoDB replica set (as root)
+	$(KUBECTL) -n $(LITMUS_NS) exec -it litmus-mongodb-0 -c mongodb -- sh -c \
+	  'mongosh --quiet "mongodb://root:$$MONGODB_ROOT_PASSWORD@litmus-mongodb-headless:27017/admin?replicaSet=$$MONGODB_REPLICA_SET_NAME"'
+
+# Through the apiserver's service proxy: no port-forward to start or stop.
+.PHONY: prom-query
+prom-query: ## Run one PromQL query, e.g. make prom-query Q='up{namespace="litmus"}'
+	@test -n "$(Q)" || { echo "usage: make prom-query Q='<PromQL>'" >&2; exit 1; }
+	@$(KUBECTL) get --raw "/api/v1/namespaces/monitoring/services/prometheus-operated:9090/proxy/api/v1/query?query=$$(jq -rn --arg q '$(Q)' '$$q|@uri')" \
+	  | jq -r '.data.result[] | "\(.metric | del(.__name__) | to_entries | map("\(.key)=\(.value)") | join(","))\t\(.value[1])"'
+
