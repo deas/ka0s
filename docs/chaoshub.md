@@ -20,7 +20,7 @@ There is **no manifest declaring the hub** — the directory names *are* the con
 ```
 experiments/<name>/<name>.chartserviceversion.yaml   # required; missing => silently not listed
 experiments/<name>/experiment.yaml                   # the Argo Workflow
-experiments/<name>/experiment_cron.yaml              # optional CronWorkflow variant
+experiments/<name>/experiment_cron.yaml              # optional CronWorkflow variant (ka0s has none)
 experiments/icons/                                   # skipped by name when enumerating
 
 faults/<category>/<category>.chartserviceversion.yaml  # spec.faults[] is summed for the fault count
@@ -86,5 +86,4 @@ dev scratch — ChaosCenter never reads that directory.
 
 - [chaos-infrastructure.md](./chaos-infrastructure.md) — nothing runs until an
   execution plane is connected
-- `docs/plans/chaos-hub/` — open work, including adding the hub during setup and the
-  `experiment_cron.yaml` drift
+- `docs/plans/chaos-hub/` — open work, including adding the hub during setup

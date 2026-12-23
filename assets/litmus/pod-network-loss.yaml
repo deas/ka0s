@@ -9,7 +9,7 @@ spec:
   appinfo:
     appns: 'sock-shop'
     applabel: 'name=user-db'
-    appkind: 'statefulset'
+    appkind: 'deployment'
   jobCleanUpPolicy: retain
   engineState: 'active'
   chaosServiceAccount: litmus-admin

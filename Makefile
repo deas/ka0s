@@ -127,10 +127,6 @@ create-dashboard-configmaps: ## Create dashboard ConfigMaps
 render-app-manifests: ## Re-render app-manifest/ from the sock-shop flavour overlays
 	kustomize build apps/apps/sock-shop/flavours/weak      > app-manifest/weak-sock-shop.yaml
 	kustomize build apps/apps/sock-shop/flavours/resilient > app-manifest/resilient-sock-shop.yaml
-	@echo
-	@echo "Committed files were rendered with an older kustomize - expect a large"
-	@echo "but semantically empty reordering diff."
-	@echo
 
 ##@ Test & lint (CI entrypoints)
 

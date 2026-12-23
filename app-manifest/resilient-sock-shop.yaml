@@ -6,8 +6,282 @@ metadata:
     kubernetes.io/metadata.name: sock-shop
   name: sock-shop
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    name: carts
+  name: carts
+  namespace: sock-shop
+spec:
+  ports:
+  - port: 80
+    targetPort: 80
+  selector:
+    name: carts
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    name: carts-db
+  name: carts-db
+  namespace: sock-shop
+spec:
+  ports:
+  - port: 27017
+    targetPort: 27017
+  selector:
+    name: carts-db
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    name: catalogue
+  name: catalogue
+  namespace: sock-shop
+spec:
+  ports:
+  - port: 80
+    targetPort: 80
+  selector:
+    name: catalogue
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    name: catalogue-db
+  name: catalogue-db
+  namespace: sock-shop
+spec:
+  ports:
+  - port: 3306
+    targetPort: 3306
+  selector:
+    name: catalogue-db
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    name: front-end
+  name: front-end
+  namespace: sock-shop
+spec:
+  ports:
+  - port: 80
+    targetPort: 8079
+  selector:
+    name: front-end
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    name: orders
+  name: orders
+  namespace: sock-shop
+spec:
+  ports:
+  - port: 80
+    targetPort: 80
+  selector:
+    name: orders
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    name: orders-db
+  name: orders-db
+  namespace: sock-shop
+spec:
+  ports:
+  - port: 27017
+    targetPort: 27017
+  selector:
+    name: orders-db
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    name: payment
+  name: payment
+  namespace: sock-shop
+spec:
+  ports:
+  - port: 80
+    targetPort: 80
+  selector:
+    name: payment
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    name: qps-test
+  name: qps-test
+  namespace: sock-shop
+spec:
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8080
+  selector:
+    name: qps-test
+  type: NodePort
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    prometheus.io/path: /prometheus
+  labels:
+    name: queue-master
+  name: queue-master
+  namespace: sock-shop
+spec:
+  ports:
+  - port: 80
+    targetPort: 80
+  selector:
+    name: queue-master
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    name: rabbitmq
+  name: rabbitmq
+  namespace: sock-shop
+spec:
+  ports:
+  - name: rabbitmq
+    port: 5672
+    targetPort: 5672
+  - name: exporter
+    port: 9090
+    protocol: TCP
+    targetPort: exporter
+  selector:
+    name: rabbitmq
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    name: shipping
+  name: shipping
+  namespace: sock-shop
+spec:
+  ports:
+  - port: 80
+    targetPort: 80
+  selector:
+    name: shipping
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    name: user
+  name: user
+  namespace: sock-shop
+spec:
+  ports:
+  - port: 80
+    targetPort: 80
+  selector:
+    name: user
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    name: user-db
+  name: user-db
+  namespace: sock-shop
+spec:
+  ports:
+  - port: 27017
+    targetPort: 27017
+  selector:
+    name: user-db
+---
 apiVersion: apps/v1
-kind: StatefulSet
+kind: Deployment
+metadata:
+  annotations:
+    litmuschaos.io/chaos: "true"
+  labels:
+    app: sock-shop
+    name: carts
+  name: carts
+  namespace: sock-shop
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sock-shop
+      name: carts
+  template:
+    metadata:
+      labels:
+        app: sock-shop
+        name: carts
+    spec:
+      containers:
+      - env:
+        - name: JAVA_OPTS
+          value: -Xms64m -Xmx128m -XX:PermSize=32m -XX:MaxPermSize=64m -XX:+UseG1GC
+            -Djava.security.egd=file:/dev/urandom
+        image: weaveworksdemos/carts:0.4.8
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 60
+          periodSeconds: 3
+        name: carts
+        ports:
+        - containerPort: 80
+          protocol: TCP
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 60
+          periodSeconds: 3
+        resources:
+          limits:
+            cpu: 1000m
+            memory: 1000Mi
+          requests:
+            cpu: 100m
+            memory: 500Mi
+        securityContext:
+          capabilities:
+            add:
+            - NET_BIND_SERVICE
+            drop:
+            - all
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 10001
+        volumeMounts:
+        - mountPath: /tmp
+          name: tmp-volume
+      volumes:
+      - emptyDir:
+          medium: Memory
+        name: tmp-volume
+---
+apiVersion: apps/v1
+kind: Deployment
 metadata:
   annotations:
     litmuschaos.io/chaos: "true"
@@ -17,7 +291,6 @@ metadata:
   name: carts-db
   namespace: sock-shop
 spec:
-  serviceName: "carts-db"
   replicas: 2
   selector:
     matchLabels:
@@ -58,165 +331,6 @@ spec:
       - emptyDir:
           medium: Memory
         name: tmp-volume
---- 
-apiVersion: v1
-kind: Service
-metadata:
-  name: carts-db
-  labels:
-    name: carts-db
-  namespace: sock-shop
-spec:
-  ports:
-    # the port that this service should serve on
-  - port: 27017
-    targetPort: 27017
-  selector:
-    name: carts-db
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  annotations:
-    litmuschaos.io/chaos: "true"
-  labels:
-    app: sock-shop
-    name: carts
-  name: carts
-  namespace: sock-shop
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: sock-shop
-      name: carts
-  template:
-    metadata:
-      labels:
-        app: sock-shop
-        name: carts
-    spec:
-      containers:
-      - env:
-        - name: JAVA_OPTS
-          value: -Xms64m -Xmx128m -XX:PermSize=32m -XX:MaxPermSize=64m -XX:+UseG1GC
-            -Djava.security.egd=file:/dev/urandom
-        image: weaveworksdemos/carts:0.4.8
-        imagePullPolicy: IfNotPresent
-        name: carts
-        ports:
-        - containerPort: 80
-          protocol: TCP
-        resources:
-          requests:
-            cpu: 100m
-            memory: 500Mi
-          limits:
-            cpu: 1000m
-            memory: 1000Mi
-        securityContext:
-          capabilities:
-            add:
-            - NET_BIND_SERVICE
-            drop:
-            - all
-          readOnlyRootFilesystem: true
-          runAsNonRoot: true
-          runAsUser: 10001
-        livenessProbe:
-          httpGet:
-            path: /health
-            port: 80
-          initialDelaySeconds: 60
-          periodSeconds: 3
-        readinessProbe:
-          httpGet:
-            path: /health
-            port: 80
-          initialDelaySeconds: 60
-          periodSeconds: 3
-        volumeMounts:
-        - mountPath: /tmp
-          name: tmp-volume
-      volumes:
-      - emptyDir:
-          medium: Memory
-        name: tmp-volume
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: carts
-  labels:
-    name: carts
-  namespace: sock-shop
-spec:
-  ports:
-    # the port that this service should serve on
-  - port: 80
-    targetPort: 80
-  selector:
-    name: carts
----
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  annotations:
-    litmuschaos.io/chaos: "true"
-  labels:
-    app: sock-shop
-    name: catalogue-db
-  name: catalogue-db
-  namespace: sock-shop
-spec:
-  serviceName: "catalogue-db"
-  replicas: 2
-  selector:
-    matchLabels:
-      app: sock-shop
-      name: catalogue-db
-  template:
-    metadata:
-      labels:
-        app: sock-shop
-        name: catalogue-db
-    spec:
-      containers:
-      - env:
-        - name: MYSQL_ROOT_PASSWORD
-          value: fake_password
-        - name: MYSQL_DATABASE
-          value: socksdb
-        resources:
-          requests:
-            ephemeral-storage: "500Mi"
-          limits:
-            ephemeral-storage: "1Gi"
-        image: weaveworksdemos/catalogue-db:0.3.0
-        imagePullPolicy: IfNotPresent
-        name: catalogue-db
-        # MySQL 5.7 sizes its tables by the open-files limit; under the kind
-        # node's (about 2^31) it is OOM-killed within seconds of starting.
-        command: [sh, -c, "ulimit -n 65536 && exec docker-entrypoint.sh mysqld"]
-        ports:
-        - containerPort: 3306
-          name: mysql
-          protocol: TCP
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: catalogue-db
-  labels:
-    name: catalogue-db
-  namespace: sock-shop
-spec:
-  ports:
-    # the port that this service should serve on
-  - port: 3306
-    targetPort: 3306
-  selector:
-    name: catalogue-db
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -243,23 +357,23 @@ spec:
       containers:
       - image: weaveworksdemos/catalogue:0.3.5
         imagePullPolicy: IfNotPresent
-        name: catalogue
-        ports:
-        - containerPort: 80
-          protocol: TCP
-        resources: {}
         livenessProbe:
           httpGet:
             path: /health
             port: 80
           initialDelaySeconds: 10
           periodSeconds: 3
+        name: catalogue
+        ports:
+        - containerPort: 80
+          protocol: TCP
         readinessProbe:
           httpGet:
             path: /health
             port: 80
           initialDelaySeconds: 10
           periodSeconds: 3
+        resources: {}
         securityContext:
           capabilities:
             add:
@@ -270,20 +384,50 @@ spec:
           runAsNonRoot: true
           runAsUser: 10001
 ---
-apiVersion: v1
-kind: Service
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: catalogue
+  annotations:
+    litmuschaos.io/chaos: "true"
   labels:
-    name: catalogue
+    app: sock-shop
+    name: catalogue-db
+  name: catalogue-db
   namespace: sock-shop
 spec:
-  ports:
-    # the port that this service should serve on
-  - port: 80
-    targetPort: 80
+  replicas: 2
   selector:
-    name: catalogue
+    matchLabels:
+      app: sock-shop
+      name: catalogue-db
+  template:
+    metadata:
+      labels:
+        app: sock-shop
+        name: catalogue-db
+    spec:
+      containers:
+      - command:
+        - sh
+        - -c
+        - ulimit -n 65536 && exec docker-entrypoint.sh mysqld
+        env:
+        - name: MYSQL_ROOT_PASSWORD
+          value: fake_password
+        - name: MYSQL_DATABASE
+          value: socksdb
+        image: weaveworksdemos/catalogue-db:0.3.0
+        imagePullPolicy: IfNotPresent
+        name: catalogue-db
+        ports:
+        - containerPort: 3306
+          name: mysql
+          protocol: TCP
+        resources:
+          limits:
+            ephemeral-storage: 1Gi
+          requests:
+            ephemeral-storage: 500Mi
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -310,26 +454,26 @@ spec:
       containers:
       - image: weaveworksdemos/front-end:0.3.12
         imagePullPolicy: IfNotPresent
-        name: front-end
-        ports:
-        - containerPort: 8079
-          protocol: TCP
-        resources:
-          requests:
-            cpu: 100m
-            memory: 100Mi
         livenessProbe:
           httpGet:
             path: /
             port: 8079
           initialDelaySeconds: 10
           periodSeconds: 3
+        name: front-end
+        ports:
+        - containerPort: 8079
+          protocol: TCP
         readinessProbe:
           httpGet:
             path: /
             port: 8079
           initialDelaySeconds: 30
           periodSeconds: 3
+        resources:
+          requests:
+            cpu: 100m
+            memory: 100Mi
         securityContext:
           capabilities:
             drop:
@@ -338,25 +482,103 @@ spec:
           runAsNonRoot: true
           runAsUser: 10001
 ---
-apiVersion: v1
-kind: Service
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: front-end
   labels:
-    name: front-end
+    app: sock-shop
+    name: git-app-checker
+  name: git-app-checker
   namespace: sock-shop
 spec:
-  # type: NodePort
-  # reached through the Gateway (httproute.yaml)
-  ports:
-  - port: 80
-    targetPort: 8079
-    # nodePort: 30001
+  replicas: 2
   selector:
-    name: front-end
+    matchLabels:
+      app: sock-shop
+  template:
+    metadata:
+      labels:
+        app: sock-shop
+        name: git-app-checker
+    spec:
+      containers:
+      - env:
+        - name: URL
+          value: http://front-end.sock-shop.svc.cluster.local:80
+        image: litmuschaos/litmus-git-app-checker
+        name: git-app-checker
 ---
 apiVersion: apps/v1
-kind: StatefulSet
+kind: Deployment
+metadata:
+  annotations:
+    litmuschaos.io/chaos: "true"
+  labels:
+    app: sock-shop
+    name: orders
+  name: orders
+  namespace: sock-shop
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sock-shop
+      name: orders
+  template:
+    metadata:
+      labels:
+        app: sock-shop
+        name: orders
+    spec:
+      containers:
+      - env:
+        - name: JAVA_OPTS
+          value: -Xms64m -Xmx128m -XX:PermSize=32m -XX:MaxPermSize=64m -XX:+UseG1GC
+            -Djava.security.egd=file:/dev/urandom
+        image: weaveworksdemos/orders:0.4.7
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 60
+          periodSeconds: 3
+        name: orders
+        ports:
+        - containerPort: 80
+          protocol: TCP
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 60
+          periodSeconds: 3
+        resources:
+          limits:
+            cpu: 1000m
+            memory: 1000Mi
+          requests:
+            cpu: 100m
+            memory: 500Mi
+        securityContext:
+          capabilities:
+            add:
+            - NET_BIND_SERVICE
+            drop:
+            - all
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 10001
+        volumeMounts:
+        - mountPath: /tmp
+          name: tmp-volume
+      volumes:
+      - emptyDir:
+          medium: Memory
+        name: tmp-volume
+---
+apiVersion: apps/v1
+kind: Deployment
 metadata:
   annotations:
     litmuschaos.io/chaos: "true"
@@ -366,7 +588,6 @@ metadata:
   name: orders-db
   namespace: sock-shop
 spec:
-  serviceName: "orders-db"
   replicas: 2
   selector:
     matchLabels:
@@ -404,105 +625,6 @@ spec:
           medium: Memory
         name: tmp-volume
 ---
-apiVersion: v1
-kind: Service
-metadata:
-  name: orders-db
-  labels:
-    name: orders-db
-  namespace: sock-shop
-spec:
-  ports:
-    # the port that this service should serve on
-  - port: 27017
-    targetPort: 27017
-  selector:
-    name: orders-db
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  annotations:
-    litmuschaos.io/chaos: "true"
-  labels:
-    app: sock-shop
-    name: orders
-  name: orders
-  namespace: sock-shop
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: sock-shop
-      name: orders
-  template:
-    metadata:
-      labels:
-        app: sock-shop
-        name: orders
-    spec:
-      containers:
-      - env:
-        - name: JAVA_OPTS
-          value: -Xms64m -Xmx128m -XX:PermSize=32m -XX:MaxPermSize=64m -XX:+UseG1GC
-            -Djava.security.egd=file:/dev/urandom
-        image: weaveworksdemos/orders:0.4.7
-        imagePullPolicy: IfNotPresent
-        name: orders
-        ports:
-        - containerPort: 80
-          protocol: TCP
-        resources:
-          requests:
-            cpu: 100m
-            memory: 500Mi
-          limits:
-            cpu: 1000m
-            memory: 1000Mi
-        securityContext:
-          capabilities:
-            add:
-            - NET_BIND_SERVICE
-            drop:
-            - all
-          readOnlyRootFilesystem: true
-          runAsNonRoot: true
-          runAsUser: 10001
-        volumeMounts:
-        - mountPath: /tmp
-          name: tmp-volume
-        livenessProbe:
-          httpGet:
-            path: /health
-            port: 80
-          initialDelaySeconds: 60
-          periodSeconds: 3
-        readinessProbe:
-          httpGet:
-            path: /health
-            port: 80
-          initialDelaySeconds: 60
-          periodSeconds: 3
-      volumes:
-      - emptyDir:
-          medium: Memory
-        name: tmp-volume
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: orders
-  labels:
-    name: orders
-  namespace: sock-shop
-spec:
-  ports:
-    # the port that this service should serve on
-  - port: 80
-    targetPort: 80
-  selector:
-    name: orders    
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -528,10 +650,22 @@ spec:
       containers:
       - image: weaveworksdemos/payment:0.4.3
         imagePullPolicy: IfNotPresent
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 3
         name: payment
         ports:
         - containerPort: 80
           protocol: TCP
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 3
         securityContext:
           capabilities:
             add:
@@ -541,33 +675,39 @@ spec:
           readOnlyRootFilesystem: true
           runAsNonRoot: true
           runAsUser: 10001
-        livenessProbe:
-          httpGet:
-            path: /health
-            port: 80
-          initialDelaySeconds: 10
-          periodSeconds: 3
-        readinessProbe:
-          httpGet:
-            path: /health
-            port: 80
-          initialDelaySeconds: 10
-          periodSeconds: 3
 ---
-apiVersion: v1
-kind: Service
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: payment
   labels:
-    name: payment
+    app: sock-shop
+    name: qps-test
+  name: qps-test
   namespace: sock-shop
 spec:
-  ports:
-    # the port that this service should serve on
-  - port: 80
-    targetPort: 80
+  replicas: 2
   selector:
-    name: payment
+    matchLabels:
+      app: sock-shop
+      name: qps-test
+  template:
+    metadata:
+      labels:
+        app: sock-shop
+        name: qps-test
+    spec:
+      containers:
+      - env:
+        - name: URL
+          value: http://front-end.sock-shop.svc.cluster.local:80/metrics
+        - name: TIME
+          value: "20"
+        - name: ROUTE
+          value: /
+        image: litmuschaos/litmus-qps-cmd:latest
+        name: sock-shop
+        ports:
+        - containerPort: 8080
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -594,39 +734,22 @@ spec:
       containers:
       - image: weaveworksdemos/queue-master:0.3.1
         imagePullPolicy: IfNotPresent
-        name: queue-master
-        ports:
-        - containerPort: 80
-          protocol: TCP
         livenessProbe:
           httpGet:
             path: /health
             port: 80
           initialDelaySeconds: 10
           periodSeconds: 3
+        name: queue-master
+        ports:
+        - containerPort: 80
+          protocol: TCP
         readinessProbe:
           httpGet:
             path: /health
             port: 80
           initialDelaySeconds: 10
           periodSeconds: 3
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: queue-master
-  labels:
-    name: queue-master
-  annotations:
-    prometheus.io/path: "/prometheus"
-  namespace: sock-shop
-spec:
-  ports:
-    # the port that this service should serve on
-  - port: 80
-    targetPort: 80
-  selector:
-    name: queue-master
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -669,26 +792,6 @@ spec:
             - all
           readOnlyRootFilesystem: true
 ---
-apiVersion: v1
-kind: Service
-metadata:
-  name: rabbitmq
-  labels:
-    name: rabbitmq
-  namespace: sock-shop
-spec:
-  ports:
-    # the port that this service should serve on
-  - port: 5672
-    name: rabbitmq
-    targetPort: 5672
-  - port: 9090
-    name: exporter
-    targetPort: exporter
-    protocol: TCP
-  selector:
-    name: rabbitmq
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -718,10 +821,22 @@ spec:
             -Djava.security.egd=file:/dev/urandom
         image: weaveworksdemos/shipping:0.4.8
         imagePullPolicy: IfNotPresent
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 3
         name: shipping
         ports:
         - containerPort: 80
           protocol: TCP
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 3
         resources: {}
         securityContext:
           capabilities:
@@ -732,18 +847,6 @@ spec:
           readOnlyRootFilesystem: true
           runAsNonRoot: true
           runAsUser: 10001
-        livenessProbe:
-          httpGet:
-            path: /health
-            port: 80
-          initialDelaySeconds: 10
-          periodSeconds: 3
-        readinessProbe:
-          httpGet:
-            path: /health
-            port: 80
-          initialDelaySeconds: 10
-          periodSeconds: 3
         volumeMounts:
         - mountPath: /tmp
           name: tmp-volume
@@ -752,23 +855,62 @@ spec:
           medium: Memory
         name: tmp-volume
 ---
-apiVersion: v1
-kind: Service
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: shipping
+  annotations:
+    litmuschaos.io/chaos: "true"
   labels:
-    name: shipping
+    app: sock-shop
+    name: user
+  name: user
   namespace: sock-shop
 spec:
-  ports:
-    # the port that this service should serve on
-  - port: 80
-    targetPort: 80
+  replicas: 2
   selector:
-    name: shipping
+    matchLabels:
+      app: sock-shop
+      name: user
+  template:
+    metadata:
+      labels:
+        app: sock-shop
+        name: user
+    spec:
+      containers:
+      - env:
+        - name: MONGO_HOST
+          value: user-db:27017
+        image: weaveworksdemos/user:0.4.7
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 3
+        name: user
+        ports:
+        - containerPort: 80
+          protocol: TCP
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 3
+        securityContext:
+          capabilities:
+            add:
+            - NET_BIND_SERVICE
+            drop:
+            - all
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 10001
 ---
 apiVersion: apps/v1
-kind: StatefulSet
+kind: Deployment
 metadata:
   annotations:
     litmuschaos.io/chaos: "true"
@@ -778,7 +920,6 @@ metadata:
   name: user-db
   namespace: sock-shop
 spec:
-  serviceName: "user-db"
   replicas: 2
   selector:
     matchLabels:
@@ -816,165 +957,6 @@ spec:
           medium: Memory
         name: tmp-volume
 ---
-apiVersion: v1
-kind: Service
-metadata:
-  name: user-db
-  labels:
-    name: user-db
-  namespace: sock-shop
-spec:
-  ports:
-    # the port that this service should serve on
-  - port: 27017
-    targetPort: 27017
-  selector:
-    name: user-db
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  annotations:
-    litmuschaos.io/chaos: "true"
-  labels:
-    app: sock-shop
-    name: user
-  name: user
-  namespace: sock-shop
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: sock-shop
-      name: user
-  template:
-    metadata:
-      labels:
-        app: sock-shop
-        name: user
-    spec:
-      containers:
-      - env:
-        - name: MONGO_HOST
-          value: user-db:27017
-        image: weaveworksdemos/user:0.4.7
-        imagePullPolicy: IfNotPresent
-        name: user
-        ports:
-        - containerPort: 80
-          protocol: TCP
-        livenessProbe:
-          httpGet:
-            path: /health
-            port: 80
-          initialDelaySeconds: 10
-          periodSeconds: 3
-        readinessProbe:
-          httpGet:
-            path: /health
-            port: 80
-          initialDelaySeconds: 10
-          periodSeconds: 3
-        securityContext:
-          capabilities:
-            add:
-            - NET_BIND_SERVICE
-            drop:
-            - all
-          readOnlyRootFilesystem: true
-          runAsNonRoot: true
-          runAsUser: 10001
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: user
-  labels:
-    name: user
-  namespace: sock-shop
-spec:
-  ports:
-    # the port that this service should serve on
-  - port: 80
-    targetPort: 80
-  selector:
-    name: user
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: qps-test
-  labels:
-    app: sock-shop
-    name: qps-test
-  namespace: sock-shop
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      name: qps-test
-      app: sock-shop
-  template:
-    metadata:
-      labels:
-        app: sock-shop
-        name: qps-test
-    spec:
-      containers:
-      - name: sock-shop
-        image: litmuschaos/litmus-qps-cmd:latest
-        env:
-        - name: URL
-          value: 'http://front-end.sock-shop.svc.cluster.local:80/metrics'
-        - name: TIME
-          value: '20'
-        - name: ROUTE
-          value: '/'
-        ports:
-          - containerPort: 8080
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: qps-test
-  labels:
-    name: qps-test
-  namespace: sock-shop
-spec:
-  type: NodePort
-  ports:
-  - name: http
-    port: 80
-    targetPort: 8080
-  selector:
-    name: qps-test
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: git-app-checker
-  labels:
-    app: sock-shop
-    name: git-app-checker
-  namespace: 'sock-shop'
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: sock-shop
-  template:
-    metadata:
-      labels:
-        app: sock-shop
-        name: git-app-checker
-    spec:
-      containers:
-      - name: git-app-checker
-        image: litmuschaos/litmus-git-app-checker
-        env:
-          - name: URL
-            value: 'http://front-end.sock-shop.svc.cluster.local:80'
----
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -982,10 +964,192 @@ metadata:
   namespace: sock-shop
 spec:
   parentRefs:
-    - name: local
-      namespace: gateway
-      sectionName: sock-shop
+  - name: local
+    namespace: gateway
+    sectionName: sock-shop
   rules:
-    - backendRefs:
-        - name: front-end
-          port: 80
+  - backendRefs:
+    - name: front-end
+      port: 80
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    app: sock-shop
+    release: prometheus
+  name: carts
+  namespace: sock-shop
+spec:
+  endpoints:
+  - interval: 30s
+    path: /metrics
+    relabelings:
+    - regex: (.*)
+      sourceLabels:
+      - __meta_kubernetes_service_name
+      targetLabel: name
+    targetPort: 80
+  jobLabel: carts
+  namespaceSelector:
+    matchNames:
+    - sock-shop
+  selector:
+    matchLabels:
+      name: carts
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    app: sock-shop
+    release: prometheus
+  name: catalogue
+  namespace: sock-shop
+spec:
+  endpoints:
+  - interval: 30s
+    path: /metrics
+    relabelings:
+    - regex: (.*)
+      sourceLabels:
+      - __meta_kubernetes_service_name
+      targetLabel: name
+    targetPort: 80
+  jobLabel: catalogue
+  namespaceSelector:
+    matchNames:
+    - sock-shop
+  selector:
+    matchLabels:
+      name: catalogue
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    app: sock-shop
+    release: prometheus
+  name: front-end
+  namespace: sock-shop
+spec:
+  endpoints:
+  - interval: 30s
+    path: /metrics
+    relabelings:
+    - regex: (.*)
+      sourceLabels:
+      - __meta_kubernetes_service_name
+      targetLabel: name
+    targetPort: 8079
+  jobLabel: front-end
+  namespaceSelector:
+    matchNames:
+    - sock-shop
+  selector:
+    matchLabels:
+      name: front-end
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    app: sock-shop
+    release: prometheus
+  name: orders
+  namespace: sock-shop
+spec:
+  endpoints:
+  - interval: 30s
+    path: /metrics
+    relabelings:
+    - regex: (.*)
+      sourceLabels:
+      - __meta_kubernetes_service_name
+      targetLabel: name
+    targetPort: 80
+  jobLabel: order
+  namespaceSelector:
+    matchNames:
+    - sock-shop
+  selector:
+    matchLabels:
+      name: orders
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    app: sock-shop
+    release: prometheus
+  name: payment
+  namespace: sock-shop
+spec:
+  endpoints:
+  - interval: 30s
+    path: /metrics
+    relabelings:
+    - regex: (.*)
+      sourceLabels:
+      - __meta_kubernetes_service_name
+      targetLabel: name
+    targetPort: 80
+  jobLabel: payment
+  namespaceSelector:
+    matchNames:
+    - sock-shop
+  selector:
+    matchLabels:
+      name: payment
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    app: sock-shop
+    release: prometheus
+  name: shipping
+  namespace: sock-shop
+spec:
+  endpoints:
+  - interval: 30s
+    path: /metrics
+    relabelings:
+    - regex: (.*)
+      sourceLabels:
+      - __meta_kubernetes_service_name
+      targetLabel: name
+    targetPort: 80
+  jobLabel: shipping
+  namespaceSelector:
+    matchNames:
+    - sock-shop
+  selector:
+    matchLabels:
+      name: shipping
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    app: sock-shop
+    release: prometheus
+  name: user
+  namespace: sock-shop
+spec:
+  endpoints:
+  - interval: 30s
+    path: /metrics
+    relabelings:
+    - regex: (.*)
+      sourceLabels:
+      - __meta_kubernetes_service_name
+      targetLabel: name
+    targetPort: 80
+  jobLabel: user
+  namespaceSelector:
+    matchNames:
+    - sock-shop
+  selector:
+    matchLabels:
+      name: user

@@ -1,6 +1,6 @@
 # Clean up duplicate and orphaned manifests
 
-Status: needs-triage
+Status: done
 Blocked by: none
 
 Spotted during the `apps/infra` rename, left alone to keep that change a pure
@@ -22,3 +22,6 @@ deleting.
 sibling-alignment 03 (`kustomize build apps/infra/istio` unchanged). Only
 `flavours/resilient/db.yaml` is left, and it belongs with chaos-hub 05, which is
 about what the resilient flavour should actually be.
+
+2026-12-23 — Done: `flavours/resilient/db.yaml` deleted with chaos-hub 05;
+`kustomize build apps/apps/sock-shop/flavours/resilient` does not read it.

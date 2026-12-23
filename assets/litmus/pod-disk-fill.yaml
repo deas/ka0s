@@ -9,7 +9,7 @@ spec:
   appinfo:
     appns: 'sock-shop'
     applabel: 'name=catalogue-db'
-    appkind: 'statefulset'
+    appkind: 'deployment'
   engineState: 'active'
   chaosServiceAccount: litmus-admin
   jobCleanUpPolicy: 'retain'

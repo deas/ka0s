@@ -390,7 +390,7 @@ spec:
                   appinfo:
                     appns: '{{workflow.parameters.appNamespace}}'
                     applabel: 'name=user-db'
-                    appkind: 'statefulset'
+                    appkind: 'deployment'
                   jobCleanUpPolicy: retain
                   engineState: 'active'
                   chaosServiceAccount: litmus-admin
@@ -465,7 +465,7 @@ spec:
                   appinfo:
                     appns: '{{workflow.parameters.appNamespace}}'
                     applabel: 'name=catalogue-db'
-                    appkind: 'statefulset'
+                    appkind: 'deployment'
                   engineState: 'active'
                   chaosServiceAccount: litmus-admin
                   jobCleanUpPolicy: 'retain'

@@ -1,6 +1,6 @@
 # app-manifest/resilient-sock-shop.yaml is semantically stale
 
-Status: needs-triage
+Status: done
 Blocked by: none
 
 `app-manifest/` is pre-rendered output of the `apps/apps/sock-shop/flavours/*` overlays
@@ -46,3 +46,14 @@ Also worth noting `apps/apps/sock-shop/flavours/resilient/db.yaml` is unreferenc
 that overlay's `kustomization.yaml` — it is very likely the StatefulSet definition that
 the committed manifest was rendered from, left behind when the overlay changed. See
 [[../tooling-dx/07-duplicate-and-orphaned-manifests]].
+
+## Comments
+
+2026-12-23 — Done; a human chose to re-render rather than keep StatefulSets: their 2
+replicas were 2 unreplicated databases, no more resilient than the Deployments.
+`make render-app-manifests` (kustomize 5.8.3): resilient now has Deployment
+databases and the 7 ServiceMonitors, everything at 2 replicas (`qps-test` and
+`git-app-checker` too). `weak` changed only in order and in dropping empty
+`annotations: {}`. The orphaned `flavours/resilient/db.yaml` is deleted
+(tooling-dx 07), and the Makefile's "reordering diff" warning went with the
+old render. The kind-sensitive selectors are chaos-hub 06.

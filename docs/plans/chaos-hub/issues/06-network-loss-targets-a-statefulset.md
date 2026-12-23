@@ -1,6 +1,6 @@
 # pod-network-loss targets user-db as a StatefulSet, the weak flavour has a Deployment
 
-Status: needs-triage
+Status: done
 Blocked by: none
 
 The sock-shop Experiment's `pod-network-loss` step selects
@@ -14,3 +14,12 @@ committed (stale, chaos-hub 05) resilient manifest has StatefulSets.
 Found while verifying sibling-alignment 12. Either select by `deployment`
 (or by label alone) or make both flavours agree once 05 is resolved.
 `experiment_cron.yaml` has the same selector.
+
+## Comments
+
+2026-12-23 — Done with 05: both flavours deploy the databases as Deployments, so
+`pod-network-loss` (user-db) and the disabled `disk-fill` (catalogue-db) select
+`appkind: 'deployment'`, as do `assets/litmus/pod-{network-loss,disk-fill}.yaml`.
+Selecting by label alone does not work: litmus-go 3.30.0 keeps only pods whose
+owner kind equals `appkind` (`filterPodsByOwnerKind` in pkg/utils/common/pods.go).
+The cron variant is deleted (chaos-hub 03). Not verified by a run.
