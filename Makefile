@@ -136,7 +136,8 @@ fmt: ## Format check (tofu)
 	tofu fmt --check --recursive
 
 .PHONY: lint
-lint: ## Lint (tflint)
+lint: ## Lint go/opentofu (go vet, tflint)
+	go vet ./...
 	tflint --recursive
 
 .PHONY: test

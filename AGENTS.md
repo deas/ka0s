@@ -260,7 +260,7 @@ When you add, rename or remove a target a loop uses, update
 | `make test-unit` | The Baseline check's unit tests (no cluster; CI gate) |
 | `make validate` | `tools/validate.sh` — kubeconform every manifest + kustomize overlay |
 | `make fmt` | `tofu fmt --check --recursive` (CI gate) |
-| `make lint` | `tflint --recursive` (CI gate) |
+| `make lint` | `go vet ./...` and `tflint --recursive` (CI gate) |
 
 To check a single overlay instead of all of them:
 

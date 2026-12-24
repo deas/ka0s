@@ -30,7 +30,7 @@ test`, `tools/` and the targets that call `kubectl` act on
 
 ```sh
 make fmt          # tofu fmt --check
-make lint         # tflint
+make lint         # go vet, tflint
 make validate     # kubeconform every manifest and kustomize overlay
 make test-unit    # unit tests, incl. the Tracked Branch guard
 ```

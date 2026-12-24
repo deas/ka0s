@@ -34,8 +34,6 @@ From the main-only grilling (2026-12-24, sibling-alignment 22):
 Seen while writing `docs/workflow.md` (2026-12-24), where ka0s differs from
 `flux-conductr` outside the branch model:
 
-- [ ] `make lint` is `tflint` only; `flux-conductr`'s runs `go vet` too, and
-      ka0s's `test/` has grown.
 - [ ] `tf/` has no `generate-docs` target and no generated inputs table in its
       README (only the old `docker-generate-docs`); `flux-conductr` uses
       terraform-docs.
