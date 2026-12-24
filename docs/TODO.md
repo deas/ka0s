@@ -25,12 +25,6 @@ From the sibling-alignment grilling (2026-12-21), see
 - [ ] Running the Baseline in CI waits on `flux-conductr`'s Ticket for it rather
       than being invented here.
 
-From the main-only grilling (2026-12-24, sibling-alignment 22):
-
-- [ ] `flux-conductr`'s unit check that README, AGENTS.md and `docs/*.md` name
-      only `make` targets a Makefile documents with `##` (`test/doc_targets*.go`)
-      is not ported. `docs/workflow.md` is where it would earn its keep.
-
 Seen while writing `docs/workflow.md` (2026-12-24), where ka0s differs from
 `flux-conductr` outside the branch model:
 

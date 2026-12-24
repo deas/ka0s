@@ -46,6 +46,12 @@ are the `FluxInstance`'s `spec.sync.ref` in each Env, the ChaosHub's
 `HUB_BRANCH` (`apps/apps/litmus-connect/job.yaml`) and the sock-shop
 Experiment's `appBranch`.
 
+They also include the **doc-targets check**: every `make` invocation in
+README.md, AGENTS.md, `.github/copilot-instructions.md` and `docs/*.md`
+must name a target that the root or `tf/` Makefile documents with `##`
+(`test/doc_targets.go`). Plans under `docs/plans/` are dated records and
+are not checked.
+
 ## Bring up
 
 **Purpose:** a cluster from nothing — kind node, cilium, Flux Operator,

@@ -257,7 +257,7 @@ When you add, rename or remove a target a loop uses, update
 | `make all-loadbalancer-services` | LoadBalancer Services and their IP:port |
 | `make render-app-manifests` | Re-render `app-manifest/` from the sock-shop overlays |
 | `make test` | The Baseline check against `kind-$KIND_CLUSTER` (from the `ENV`'s tfvars; `BASELINE_SETTLE_TIMEOUT`, default 20m) |
-| `make test-unit` | The Baseline check's unit tests (no cluster; CI gate) |
+| `make test-unit` | Unit tests: the Baseline check's, the Tracked Branch guard, the doc-targets check (no cluster; CI gate) |
 | `make validate` | `tools/validate.sh` — kubeconform every manifest + kustomize overlay |
 | `make fmt` | `tofu fmt --check --recursive` (CI gate) |
 | `make lint` | `go vet ./...` and `tflint --recursive` (CI gate) |
