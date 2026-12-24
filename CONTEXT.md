@@ -68,12 +68,25 @@ _Avoid_: environment, stage
 The remote the cluster reads this repo from: Flux (its config), ChaosCenter
 (the ChaosHub) and the Experiments it runs (their target's manifests): the
 in-cluster Gitea by default, GitHub or another
-URL when chosen at cluster creation.
+URL when chosen at cluster creation. Unreleased work reaches the cluster only
+through Gitea, which receives the checked-out branch as `main`.
 _Avoid_: origin, upstream (when you mean the one Flux reads)
 
 **Tracked Branch**:
-The branch on the Git Server the cluster reads: `wip`.
-_Avoid_: gitops branch, sync branch
+The branch on the Git Server the cluster reads: `main`. Git names it, and it
+does not change with the branch a human works on.
+_Avoid_: gitops branch, sync branch, working branch
+
+**Release**:
+`git push origin main`, after the Baseline passed on the cluster. It is an
+ordinary fast-forward: `main` is the only long-lived branch.
+_Avoid_: squash, publish
+
+**Main checkout**:
+The human's clone of the repo; the only copy that owns the running cluster
+and its state (tofu state, `tf/terraform.tfvars`, private keys). An agent's
+worktree beside it owns none of that.
+_Avoid_: primary repo, main worktree, Lane
 
 ### Work
 

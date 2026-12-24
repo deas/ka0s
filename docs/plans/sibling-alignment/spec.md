@@ -23,9 +23,11 @@ the decisions that need a why are ADRs
 - **Chaos Infrastructure**: Flux connects it with an idempotent Job, which also
   registers the ChaosHub (ADR 0001). The ChaosCenter admin password is
   generated in-cluster per cluster.
-- **Git**: Gitea is the default Git Server, GitHub opt-in; `wip` is the Tracked
-  Branch; a `.lane` file. Flux, the ChaosHub and the Experiment's target all
-  read from the Git Server.
+- **Git**: Gitea is the default Git Server, GitHub opt-in. Flux, the ChaosHub
+  and the Experiment's target all read from the Git Server. `main` is the
+  Tracked Branch and the only long-lived branch, and agents work in worktrees
+  (ADR [0004](../../adr/0004-main-only-branch.md), 2026-12-24; until then
+  `wip` and a `.lane` file).
 - **Flux** is installed by the Flux Operator (ADR 0002).
 - **Layout** stays (`envs/` + `apps/infra` + `apps/apps`); `flux-conductr` has
   since adopted it.
