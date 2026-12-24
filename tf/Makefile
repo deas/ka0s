@@ -42,34 +42,11 @@ CLUSTER_NAME = $(KIND_CLUSTER_NAME)-control-plane
 # This directory is the ENGINE. The human front door is the root Makefile
 # (`make cluster-up` / `cluster-down`), which selects the workspace and tfvars for
 # you. `make -C tf apply` still works if you know what you are doing.
-DEFAULT_GOAL := help
+.DEFAULT_GOAL := help
 
 .PHONY: help
 help:  ## Display this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_0-9-]+:.*?##/ { printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
-
-# Enter docker container for local development
-#.PHONY: docker_run
-#docker_run:
-#	docker run --rm -it \
-
-# Execute prepare tests within the docker container
-#		-e TF_VAR_folder_id \
-#		-e TF_VAR_billing_account \
-
-#.PHONY: docker_test_prepare
-#docker_test_prepare:
-#	docker run --rm -it \
-
-# Clean up test environment within the docker container
-#.PHONY: docker_test_cleanup
-#docker_test_cleanup:
-#	docker run --rm -it \
-
-# Execute integration tests within the docker container
-#.PHONY: docker_test_integration
-#docker_test_integration:
-#	docker run --rm -it \
 
 .PHONY: docker-build-tf-plugins
 docker-build-tf-plugins: ## Build terraform plugin image for restricted environments
@@ -124,7 +101,7 @@ quick-destroy: ## Quick destruction of the current-workspace cluster
 	docker rm $(CLUSTER_NAME) || true
 	tofu state list | cut -f 1 -d '[' | sort | uniq | xargs -r tofu state rm
 
-.PHONY: quick-destroy
+.PHONY: docker-update-restart
 docker-update-restart: ## Update Docker Restart Policy
 	docker update --restart=$(DOCKER_RESTART) $(CLUSTER_NAME)
 

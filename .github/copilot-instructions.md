@@ -23,10 +23,11 @@ reverts, so change it in git.
   and `apps.yaml` hold one Flux `Kustomization` per component with `dependsOn`.
   Envs: `local` (default), `local-proxy`.
 - `apps/infra/<component>/` — platform components (`sources`, `observability`, `istio`,
-  `istio-ingress`, `cilium`, …). One dir per component; an `envs/<class>/`
-  overlay only where it actually varies per cluster.
-- `apps/apps/<app>/` — workloads (`litmus`, `monitoring`, `loadtest`, `doom`,
-  `sock-shop` as `base/` + `flavours/{weak,resilient}/`).
+  `gateway-api`, `gateway`, `gitea`, `metrics-server`, `cilium`). One dir per component;
+  an `envs/<class>/` overlay only where it actually varies per cluster.
+- `apps/apps/<app>/` — workloads (`litmus`, `litmus-connect`, `monitoring`, `loadtest`,
+  `doom`, `sock-shop` as `base/` + `flavours/{weak,resilient}/`; `astronomy-shop` is
+  dormant, no Kustomization).
 - `experiments/`, `faults/` — the ChaosHub. **The directory names are the contract** —
   do not restructure. A wrong name reports zero faults rather than erroring.
 - `app-manifest/` — pre-rendered sock-shop, applied by the chaos workflow, not Flux.
@@ -39,9 +40,15 @@ reverts, so change it in git.
 
 ## Front door
 
-The root `Makefile`. `make cluster-up` / `cluster-proxy-up` / `cluster-down` /
-`open-app` wrap `tf/`, selecting the `tofu` workspace and tfvars per `ENV` — never run
-`tofu workspace` directly. `make` lists everything.
+The root `Makefile`. `make cluster-up` / `cluster-proxy-up` / `cluster-down` wrap
+`tf/`, selecting the `tofu` workspace and tfvars per `ENV` — never run `tofu workspace`
+directly. `make` lists everything; `make cluster-urls` prints every UI behind the one
+Gateway with its login, `make open-app` opens the Litmus portal.
+
+Flux syncs from the **Git Server** picked by `GIT_SERVER` at `cluster-up`: the
+in-cluster Gitea by default. The edit loop is **commit, then `make gitea-push`** — only
+committed state is pushed, and Gitea's hook makes Flux sync at once.
+`GIT_SERVER=github` reads GitHub's `wip` instead.
 
 CI gates: `make fmt` (`tofu fmt`), `make lint` (`tflint`), `make test-unit`, `make validate`
 (`tools/validate.sh`). `make test` is the Baseline check against the live cluster. Tools are pinned in `.tool-versions` and installed with `mise`, the only tool manager (no nix flake).
@@ -60,7 +67,8 @@ CI gates: `make fmt` (`tofu fmt`), `make lint` (`tflint`), `make test-unit`, `ma
   manifest fails the *whole* Kustomization. Opt such a resource out with a
   `kustomize.toolkit.fluxcd.io/substitute: disabled` annotation.
 - **`validate.sh` needs mikefarah `yq`**, not the python jq-wrapper of the same name.
-- **Flux 2.9.x requires Kubernetes ≥ 1.33** — hence the 1.33 kind node image pin.
+- **Flux 2.9+ requires Kubernetes ≥ 1.33**; the kind node image is pinned at v1.36.4
+  (`tf/variables.tf`), a Shared Component kept at flux-conductr's version.
 - **`tf/` declares two kubectl providers on purpose** — the upstream modules disagree.
 
 ## Coding principles

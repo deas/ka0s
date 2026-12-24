@@ -157,7 +157,7 @@ Many systems (including `kind`) support configuration via environment variables,
 `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`.
 
 For `flux`, we ship a
-[`local-proxy`](./envs/local-proxy/flux-system/kustomization.yaml) env adding that
+[`local-proxy`](./envs/local-proxy/flux-system/flux-instance.yaml) env adding that
 environment - `make cluster-proxy-up` brings it up.
 
 For `litmus`, the `local-proxy` env sets the chart's own

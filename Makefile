@@ -10,7 +10,7 @@ ENV ?= local
 
 # The Git Server Flux syncs from: gitea (in-cluster, the default), github, or a repo URL
 GIT_SERVER ?= gitea
-FLUX_INSTANCE=envs/local/flux-system/flux-instance.yaml
+FLUX_INSTANCE=envs/$(ENV)/flux-system/flux-instance.yaml
 
 # The `local` env stays on the default tofu workspace so pre-existing state keeps
 # working; every other env gets its own. Each also has its own kind_cluster_name,
@@ -116,7 +116,7 @@ workload-labels: ## Show litmus workload kinds/names/labels (for targeting fault
 .PHONY: create-dashboard-configmaps
 create-dashboard-configmaps: ## Create dashboard ConfigMaps
 #	$(KUBECTL) -n monitoring create configmap dashboards-istio --from-file=./apps/infra/observability/dashboards/istio -o yaml --dry-run=client > ./apps/infra/observability/configmap-dashboards-istio.yaml
-	$(KUBECTL) -n monitoring create configmap dashboards-sock-shop --from-file=./apps/infra/observability/dashboards/sock-shop -o yaml --dry-run=client > ./apps/infra/observability/configmap-dashboards-sock-shop.yaml
+	kubectl -n monitoring create configmap dashboards-sock-shop --from-file=./apps/infra/observability/dashboards/sock-shop -o yaml --dry-run=client > ./apps/infra/observability/configmap-dashboards-sock-shop.yaml
 	@echo
 	@echo "Make sure to add label for grafana sidecar"
 	@echo
@@ -162,7 +162,7 @@ import-keys: ## Import the gpg keys from keys/
 
 .PHONY: gh-add-deploy-key
 gh-add-deploy-key: ## Add Deployment key to github
-	gh repo deploy-key add keys $(SSH_PUB_KEY)
+	gh repo deploy-key add $(SSH_PUB_KEY) --title ka0s
 
 ##@ Proxy & custom CA
 
@@ -171,7 +171,7 @@ gh-add-deploy-key: ## Add Deployment key to github
 create-ca-res: target/manifest-ca-certs.yaml ## Create the ca-certs manifest (feed it to tofu as bootstrap_path)
 
 target/manifest-ca-certs.yaml: target
-	cat $(CA_CERTS_FILE) | $(KUBECTL) create configmap ca-certs --from-file=ca-certificates.crt=/dev/stdin --dry-run=client -o yaml > target/manifest-ca-certs.yaml
+	cat $(CA_CERTS_FILE) | kubectl create configmap ca-certs --from-file=ca-certificates.crt=/dev/stdin --dry-run=client -o yaml > target/manifest-ca-certs.yaml
 
 .PHONY: recreate-litmus-ca-res
 recreate-litmus-ca-res: target/manifest-ca-certs.yaml ## Re-create litmus ca certs
@@ -184,11 +184,11 @@ recreate-litmus-ca-res: target/manifest-ca-certs.yaml ## Re-create litmus ca cer
 
 .PHONY: image-summary
 image-summary: ## Show deployed images
-	$(KUBECTL) get pods --all-namespaces -o jsonpath="{.items[*].spec.containers[*].image}" | tr -s '[[:space:]]' '\n' | grep -v quay.io/openshift/okd-content | sort | uniq -c | sort -n | tac
+	$(KUBECTL) get pods --all-namespaces -o jsonpath="{.items[*].spec.containers[*].image}" | tr -s '[[:space:]]' '\n' | sort | uniq -c | sort -n | tac
 
 .PHONY: show-kiali-token
-show-kiali-token: ## Show kiali token
-	@$(KUBECTL) -n istio-system get $$($(KUBECTL) -n istio-system get secret -o name | grep secret/kiali) --template={{.data.token}} | base64 --decode; echo
+show-kiali-token: ## Print a fresh Kiali login token
+	@$(KUBECTL) -n istio-system create token kiali
 
 .PHONY: litmus-mongo-login
 litmus-mongo-login: ## Print the litmus MongoDB root user and password, one per line

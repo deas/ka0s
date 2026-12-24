@@ -52,8 +52,10 @@ manifest provably cannot be committed (the Litmus execution plane — see below)
 - `apps/apps/<app>/` — workloads: `litmus`, `monitoring`, `loadtest` (Locust, Core: it
   browses sock-shop through the Gateway all the time; its locustfile is a
   `configMapGenerator` source), `doom` (a Trial, CONTEXT.md: it comes up with every cold
-  rebuild, and no Core Kustomization depends on it), and `sock-shop` as
-  `base/` + `flavours/{weak,resilient}/`.
+  rebuild, and no Core Kustomization depends on it), `litmus-connect` (see below),
+  `sock-shop` as `base/` + `flavours/{weak,resilient}/`, and `astronomy-shop`, which is
+  **dormant**: no env declares a Kustomization for it until the Backlog decides its fate
+  (sibling-alignment 21).
 
 - `experiments/`, `faults/` — the ChaosHub. **The directory names are the contract**;
   do not restructure them. See [docs/chaoshub.md](docs/chaoshub.md).
@@ -104,7 +106,8 @@ Flux syncs from the **Git Server** (CONTEXT.md), chosen at cluster creation by
   current branch's **committed** state there as the Tracked Branch (`wip`), with the
   repo URLs rewritten to read Gitea (`tools/gitops-push` → `make set-gitops-repo`, in a
   temporary clone; your checkout and GitHub keep theirs). Then **commit and
-  `make gitea-push`** is the loop: Gitea's push hook calls the `gitea-push` Flux
+  `make gitea-push`** is the loop: Gitea's push hook (set by `tools/gitea hook`, the last
+  step of `make cluster-up`) calls the `gitea-push` Flux
   `Receiver`, so Flux syncs at once, and each sync result shows as a commit status in
   Gitea. Uncommitted changes are not pushed. `tools/gitea login` prints the admin
   login (a local throwaway).
@@ -230,6 +233,9 @@ The traps behind it are in [docs/chaos-infrastructure.md](docs/chaos-infrastruct
 | `make gitea-push` | Push the current branch's commits to the in-cluster Gitea (the edit loop) |
 | `make gitops-push` | Push to another Git Server (`PUSH_URL`, `REPO_URL`) |
 | `make litmus-login` | Print the ChaosCenter admin user and its generated password |
+| `make litmus-mongo-login` / `litmus-mongo-shell` | Print the litmus MongoDB root login / open `mongosh` on its replica set |
+| `make prom-query Q='<PromQL>'` | Run one PromQL query through the apiserver proxy |
+| `make all-loadbalancer-services` | LoadBalancer Services and their IP:port |
 | `make render-app-manifests` | Re-render `app-manifest/` from the sock-shop overlays |
 | `make test` | The Baseline check against `kind-$KIND_CLUSTER` (from the `ENV`'s tfvars; `BASELINE_SETTLE_TIMEOUT`, default 20m) |
 | `make test-unit` | The Baseline check's unit tests (no cluster; CI gate) |
