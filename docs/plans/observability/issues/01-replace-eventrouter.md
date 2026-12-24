@@ -19,8 +19,8 @@ Re-enable both files together - they are kept in sync deliberately.
 ## Comments
 
 2026-12-23 — Kubernetes events are part of the siblings' logs-pipeline Tickets:
-[argocd-conductr observability 06](https://github.com/deas/argocd-conductr/blob/wip/docs/plans/observability/issues/06-logs-pipeline.md)
-and [flux-conductr observability 08](https://github.com/deas/flux-conductr/blob/wip/docs/plans/observability/issues/08-logs-pipeline.md),
+[argocd-conductr observability 06](https://github.com/deas/argocd-conductr/blob/main/docs/plans/observability/issues/06-logs-pipeline.md)
+and [flux-conductr observability 08](https://github.com/deas/flux-conductr/blob/main/docs/plans/observability/issues/08-logs-pipeline.md),
 both `ready-for-human`. Their shape is Alloy → Loki (chart 7.7.0, single binary,
 filesystem) → Grafana, with Kubernetes events as logs, Loki and the shipper as Shared
 Components at one version. flux-conductr pins the same loki 4.8.0 and promtail 6.9.3

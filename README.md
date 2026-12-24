@@ -130,8 +130,10 @@ make cluster-up ENV=local-proxy
 ```
 
 Flux reads the in-cluster Gitea by default, so a **committed** change reaches the
-cluster with `make gitea-push` and never needs GitHub. `make cluster-up GIT_SERVER=github`
-reads GitHub's `wip` instead.
+cluster with `make gitea-push`, whatever branch is checked out, and never needs
+GitHub. `main` is the only long-lived branch: `git push origin main`, after `make test`
+passed, is the Release, and `make cluster-up GIT_SERVER=github` runs that, not your
+checkout. The loops are in [`docs/workflow.md`](./docs/workflow.md).
 
 If you want to see what a target will do before running it, dry-run it first:
 
@@ -213,6 +215,7 @@ rotates the default `litmus` away; see
 | Doc | What is in it |
 | --- | --- |
 | [AGENTS.md](./AGENTS.md) | The full map: layout, bootstrap flow, ordering, rough edges. Canonical for humans and agents alike. |
+| [docs/workflow.md](./docs/workflow.md) | The loops: static checks, bring up, change, release, tear down |
 | [docs/chaos-infrastructure.md](./docs/chaos-infrastructure.md) | Connecting the Litmus 3.x execution plane, and the three traps around it |
 | [docs/chaoshub.md](./docs/chaoshub.md) | The ChaosHub directory contract and the 2.x → 3.x rename |
 | [docs/litmus-api.md](./docs/litmus-api.md) | Raw `curl` against the Portal REST/GraphQL API |

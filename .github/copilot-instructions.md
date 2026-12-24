@@ -33,8 +33,8 @@ reverts, so change it in git.
 - `app-manifest/` — pre-rendered sock-shop, applied by the chaos workflow, not Flux.
   Regenerate with `make render-app-manifests`.
 - `tools/` — Bash helpers. `tf/` — the OpenTofu module (cluster-lifecycle engine).
-- `docs/` — `chaos-infrastructure.md`, `chaoshub.md`, `litmus-api.md`,
-  `agents/`.
+- `docs/` — `workflow.md` (the loops), `chaos-infrastructure.md`, `chaoshub.md`,
+  `litmus-api.md`, `agents/`.
 - `docs/plans/<theme>/issues/NN-*.md` — Tickets; `docs/TODO.md` — the Backlog. No
   external tracker.
 
@@ -47,8 +47,11 @@ Gateway with its login, `make open-app` opens the Litmus portal.
 
 Flux syncs from the **Git Server** picked by `GIT_SERVER` at `cluster-up`: the
 in-cluster Gitea by default. The edit loop is **commit, then `make gitea-push`** — only
-committed state is pushed, and Gitea's hook makes Flux sync at once.
-`GIT_SERVER=github` reads GitHub's `wip` instead.
+committed state is pushed, as `main`, and Gitea's hook makes Flux sync at once.
+`main` is the only long-lived branch and the Tracked Branch every file names (ADR
+0004, checked by `make test-unit`). The Release is `git push origin main` after
+`make test` passed; `GIT_SERVER=github` runs that, not the checkout. The loops are
+in `docs/workflow.md`; agents work in worktrees cut from `main` (AGENTS.md).
 
 CI gates: `make fmt` (`tofu fmt`), `make lint` (`tflint`), `make test-unit`, `make validate`
 (`tools/validate.sh`). `make test` is the Baseline check against the live cluster. Tools are pinned in `.tool-versions` and installed with `mise`, the only tool manager (no nix flake).

@@ -97,25 +97,27 @@ make cluster-down                          # tear down the current ENV
 keeps working; other envs get their own workspace **and** their own
 `kind_cluster_name`, so they coexist as separate docker containers.
 
-### The Git Server and the edit loop
+### The Git Server and the Tracked Branch
 
-Flux syncs from the **Git Server** (CONTEXT.md), chosen at cluster creation by
-`GIT_SERVER`, as in flux-conductr:
+The cluster reads the repo from the **Git Server** (CONTEXT.md), chosen at
+cluster creation by `GIT_SERVER`, as in flux-conductr:
 
-- `gitea` (default): the in-cluster Gitea (`apps/infra/gitea`). Bring-up pushes the
-  current branch's **committed** state there as the Tracked Branch (`wip`), with the
-  repo URLs rewritten to read Gitea (`tools/gitops-push` → `make set-gitops-repo`, in a
-  temporary clone; your checkout and GitHub keep theirs). Then **commit and
-  `make gitea-push`** is the loop: Gitea's push hook (set by `tools/gitea hook`, the last
-  step of `make cluster-up`) calls the `gitea-push` Flux
-  `Receiver`, so Flux syncs at once, and each sync result shows as a commit status in
-  Gitea. Uncommitted changes are not pushed. `tools/gitea login` prints the admin
-  login (a local throwaway).
-- `github`: Flux reads `spec.sync.url` from `flux-instance.yaml` (GitHub's `wip`), so
-  only pushed commits reach the cluster.
+- `gitea` (default): the in-cluster Gitea (`apps/infra/gitea`). Bring-up and
+  `make gitea-push` send the checked-out branch's **committed** state there as
+  `main`, with the repo URLs rewritten to read Gitea (`tools/gitops-push`, in a
+  temporary clone; your checkout and GitHub keep theirs). Gitea's push hook calls
+  the `gitea-push` Flux `Receiver`, so Flux syncs at once, and each sync result
+  shows as a commit status in Gitea. `tools/gitea login` prints the admin login
+  (a local throwaway).
+- `github`: the cluster runs GitHub's `main`, the Release, not the checkout.
 - a repo URL: Flux reads that; `make gitops-push PUSH_URL=... REPO_URL=...` pushes there.
 
-Lanes are cut from and merged into `wip` (`.lane`).
+`main` is the only long-lived branch and the Tracked Branch (ADR 0004). Four
+settings name it: the `FluxInstance`'s `spec.sync.ref` in each Env, `HUB_BRANCH`
+in `apps/apps/litmus-connect/job.yaml` and `appBranch` in
+`experiments/sock-shop/experiment.yaml`. Every branch and worktree carries them
+naming `main`, and a unit check (`test/tracked_branch.go`) fails when one names
+another branch. Unreleased work reaches a cluster only through Gitea.
 
 ### What OpenTofu does, and why
 
@@ -218,6 +220,23 @@ points the `ka0s` ChaosHub at the Git Server's Tracked Branch. `make test` check
 
 The registration is server-side state the Job keeps in line, so never connect by hand.
 The traps behind it are in [docs/chaos-infrastructure.md](docs/chaos-infrastructure.md).
+
+## Workflow: the loops
+
+The root Makefile's workflow is five loops, each described in
+[`docs/workflow.md`](docs/workflow.md) (what it acts on, needs, and when it
+is done); `make` lists every target.
+
+| Loop | Core commands | Main checkout only |
+| --- | --- | --- |
+| Static checks | `make fmt`, `make lint`, `make validate`, `make test-unit` (what CI runs) | no |
+| Bring up | `make cluster-up` → `make test` (`GIT_SERVER=gitea` by default, `github` or a repo URL) | yes |
+| Change | commit → `make gitea-push` → `make test` (another Git Server: `make gitops-push`) | yes |
+| Release | `make test` → `git push origin main` (the one rule: `make test` passes first) | yes |
+| Tear down | `make cluster-down` | yes |
+
+When you add, rename or remove a target a loop uses, update
+`docs/workflow.md` in the same commit.
 
 ## Common commands
 
@@ -364,6 +383,37 @@ When writing code, you MUST follow these principles:
   3. Function Composition
   4. Declarative Code
 - Do not use object oriented programming.
+
+## Worktrees
+
+A worktree is one agent's own git worktree and short-lived branch of this
+repo; the human keeps the Main checkout and merges what a worktree hands
+back. Several agents can work here at once, each in its own worktree.
+This repo's specifics:
+
+- **Base `main`.** Worktrees are cut from `main`, the only long-lived branch
+  (ADR 0004), and count as merged once in `main`. They carry its Tracked
+  Branch settings unchanged.
+- **Single-runtime.** The cluster belongs to the Main checkout. Its
+  OpenTofu state and the local `tf/terraform.tfvars` are gitignored and stay
+  there, and the kind cluster names are fixed (`ka0s`, `ka0s-proxy`). A
+  worktree has no state, so its `make cluster-up` would build a second
+  cluster under the same name.
+- **Per machine.** Other copies run on the same machine, in other accounts
+  too, so no host port or `/tmp` path is fixed: port-forwards take a free
+  port (`tools/host-port`), and the UIs are reached on the Gateway's
+  LoadBalancer IP.
+- **What a worktree runs:** the static checks, `make fmt`, `make lint`,
+  `make validate` and `make test-unit`, and the generators
+  (`make render-app-manifests`, `make create-dashboard-configmaps`). Never
+  from a worktree, unless a human says so: `make cluster-up`,
+  `cluster-proxy-up`, `cluster-down`, `make test`, `gitea-push`,
+  `gitops-push`, `cloud-provider-kind`, `gh-add-deploy-key`, anything under
+  `make -C tf`, and the targets that act on the Main checkout's running
+  cluster (`cluster-urls`, `litmus-login`, `prom-query`, …).
+- **Files.** Nothing is copied from the Main checkout: `keys/` private keys,
+  the tofu state and `tf/terraform.tfvars` stay there on purpose, so there is
+  no `.worktreeinclude` or setup script.
 
 ## Agent skills
 
