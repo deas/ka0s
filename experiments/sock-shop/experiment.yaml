@@ -33,7 +33,7 @@ spec:
       - name: repoURL
         value: https://github.com/deas/ka0s.git
       - name: appBranch
-        value: wip
+        value: main
       # Version of the upstream ChaosHub the fault (ChaosExperiment) manifests
       # are pulled from - see the install-chaos-faults template. Keep this in
       # step with the ChaosCenter version in apps/apps/litmus/release.yaml.

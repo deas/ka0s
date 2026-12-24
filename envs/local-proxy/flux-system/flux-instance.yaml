@@ -24,7 +24,7 @@ spec:
   sync:
     kind: GitRepository
     url: https://github.com/deas/ka0s.git
-    ref: refs/heads/wip
+    ref: refs/heads/main
     path: envs/local-proxy
     interval: 1m
   kustomize:

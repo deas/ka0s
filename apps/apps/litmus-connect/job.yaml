@@ -31,7 +31,7 @@ spec:
               value: https://github.com/deas/ka0s.git
             # The Tracked Branch, as in envs/<env>/flux-system/flux-instance.yaml
             - name: HUB_BRANCH
-              value: wip
+              value: main
           volumeMounts:
             - name: scripts
               mountPath: /scripts
