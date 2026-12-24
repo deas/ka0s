@@ -1,6 +1,6 @@
 # 22 — `main` is the only long-lived branch
 
-Status: claimed @claude
+Status: done
 Blocked by: none
 
 Main checkout only from the cold rebuild on: it moves the cluster from `wip`
@@ -33,7 +33,7 @@ did the same there, and `argocd-conductr`'s promotion-gitops 14 before it.
 - [x] The Static checks pass.
 - [x] Local `main` is fast-forwarded to the work: `git diff wip main` is
       empty.
-- [ ] Proven by a cold rebuild from `main` (the human's go-ahead first):
+- [x] Proven by a cold rebuild from `main` (the human's go-ahead first):
       `make cluster-down`, `make cluster-up`, `make test` passes; the
       `FluxInstance` syncs `refs/heads/main` and the ChaosHub reads `main`.
 
@@ -63,3 +63,10 @@ the file and line; with `appBranch` renamed it named the file. The two open
 observability Tickets' links to the siblings read `blob/main/`. Local `main`
 is fast-forwarded to this commit, not pushed. Next: the cold rebuild from
 `main`, on the human's go-ahead.
+
+2026-12-24 — Cold rebuild from a `main` checkout (`0b29a5f`): `make
+cluster-down`, `make cluster-up` (exit 0), `make test` passed in 527 s. The
+`FluxInstance` `flux` has `spec.sync.ref: refs/heads/main`, and the
+`flux-system` GitRepository stores `refs/heads/main` from Gitea. ChaosCenter's
+ChaosHub `ka0s` has `repo_branch: main` (read from its MongoDB). The human's
+three steps below remain.
