@@ -1,6 +1,6 @@
 # Bump the chart pins still on 2023 versions
 
-Status: needs-triage
+Status: ready-for-human — waits on argocd-conductr's observability 06 (the siblings' logs pipeline)
 Blocked by: none
 
 Several charts have not moved in a long time:
@@ -32,3 +32,6 @@ as ka0s today. So do not bump here alone: Promtail is deprecated
 for Alloy, and ka0s should take whatever the siblings decide. ka0s's pipeline works
 meanwhile (Loki holds Promtail's labels, Grafana has the Loki datasource).
 Suggest: `ready-for-human`, waiting on argocd-conductr observability 06.
+
+2026-12-24 — Parked by the human: `ready-for-human`, waiting on argocd-conductr
+observability 06, as suggested above.

@@ -1,6 +1,6 @@
 # Replace the archived eventrouter
 
-Status: needs-triage
+Status: ready-for-human — waits on argocd-conductr's observability 06 (the siblings' logs pipeline)
 Blocked by: none
 
 `apps/infra/observability/eventrouter.yaml` and its PodMonitor in
@@ -28,3 +28,6 @@ as ka0s today. flux-conductr 08 chooses between
 Alloy's Kubernetes events source and the event exporter. Decide it there; ka0s then
 deletes `eventrouter.yaml`, its PodMonitor and whichever exporter stubs lose.
 Suggest: `ready-for-human`, waiting on argocd-conductr observability 06.
+
+2026-12-24 — Parked by the human: `ready-for-human`, waiting on argocd-conductr
+observability 06, as suggested above.

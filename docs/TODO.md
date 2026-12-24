@@ -14,6 +14,11 @@ A human closes an item: deletes it, or turns it into a Ticket under
       beside sock-shop as a Trial, or drop it. It costs about 4 GiB on the node.
       Off the cluster until Tempo lands (20); decide once its traces show.
 
+- [ ] observability 01 (replace the archived eventrouter) and 02 (loki and
+      promtail on 2023 pins): wait on `argocd-conductr`'s observability 06,
+      the siblings' logs pipeline (Alloy → Loki), so ka0s takes the same
+      shipper and versions rather than changing alone.
+
 ## Loose ends
 
 From the sibling-alignment grilling (2026-12-21), see
