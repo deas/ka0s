@@ -144,6 +144,11 @@ lint: ## Lint go/opentofu (go vet, tflint)
 	go vet ./...
 	tflint --recursive
 
+.PHONY: test-prom-rules
+test-prom-rules: ## Unit test the PrometheusRules with promtool (no cluster; CI gate)
+	yq '.spec' apps/apps/sock-shop/base/prometheusrule.yaml > test/prom-rules/sock-shop.rules.yaml
+	promtool test rules test/prom-rules/sock-shop.yaml
+
 .PHONY: test
 test: ## The Baseline check against kind-$(KIND_CLUSTER) (BASELINE_SETTLE_TIMEOUT, default 20m)
 	go test ./... -count=1 -timeout 1h -coverprofile cover.out

@@ -973,6 +973,43 @@ spec:
       port: 80
 ---
 apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    app: sock-shop
+    release: prometheus
+  name: sock-shop
+  namespace: sock-shop
+spec:
+  groups:
+  - name: sock-shop
+    rules:
+    - alert: SockShopHighErrorRate
+      annotations:
+        description: '{{ $labels.name }} has answered {{ $value | humanizePercentage
+          }} of its requests with 5xx for 5 minutes.'
+        summary: sock-shop {{ $labels.name }} answers more than 5% of requests with
+          5xx
+      expr: |
+        sum by (name) (rate(request_duration_seconds_count{namespace="sock-shop", status_code=~"5.."}[5m]))
+          / sum by (name) (rate(request_duration_seconds_count{namespace="sock-shop"}[5m]))
+          > 0.05
+      for: 5m
+      labels:
+        severity: warning
+    - alert: SockShopHighLatency
+      annotations:
+        description: '{{ $labels.name }}''s p99 request latency has been {{ $value
+          | humanizeDuration }} for 5 minutes.'
+        summary: sock-shop {{ $labels.name }} p99 latency is over 1s
+      expr: |
+        histogram_quantile(0.99, sum by (name, le) (rate(request_duration_seconds_bucket{namespace="sock-shop"}[5m])))
+          > 1
+      for: 5m
+      labels:
+        severity: warning
+---
+apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   labels:

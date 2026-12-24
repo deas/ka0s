@@ -1,0 +1,66 @@
+# promtool unit tests for apps/apps/sock-shop/base/prometheusrule.yaml.
+# `make test-prom-rules` extracts the rule's spec to sock-shop.rules.yaml
+# (git-ignored) next to this file and runs `promtool test rules` on it.
+rule_files:
+  - sock-shop.rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  # orders: 10 req/s, 1 of them 5xx (10%) -> fires after 5m.
+  # catalogue: 10 req/s, no 5xx -> silent.
+  - interval: 1m
+    input_series:
+      - series: 'request_duration_seconds_count{namespace="sock-shop", name="orders", status_code="200"}'
+        values: "0+540x15"
+      - series: 'request_duration_seconds_count{namespace="sock-shop", name="orders", status_code="500"}'
+        values: "0+60x15"
+      - series: 'request_duration_seconds_count{namespace="sock-shop", name="catalogue", status_code="200"}'
+        values: "0+600x15"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SockShopHighErrorRate
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: SockShopHighErrorRate
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              name: orders
+            exp_annotations:
+              summary: "sock-shop orders answers more than 5% of requests with 5xx"
+              description: "orders has answered 10% of its requests with 5xx for 5 minutes."
+
+  # orders: every request in the 2.5s bucket -> p99 over 1s, fires after 5m.
+  # catalogue: every request under 0.1s -> silent.
+  - interval: 1m
+    input_series:
+      - series: 'request_duration_seconds_bucket{namespace="sock-shop", name="orders", le="0.1"}'
+        values: "0+0x15"
+      - series: 'request_duration_seconds_bucket{namespace="sock-shop", name="orders", le="1"}'
+        values: "0+0x15"
+      - series: 'request_duration_seconds_bucket{namespace="sock-shop", name="orders", le="2.5"}'
+        values: "0+600x15"
+      - series: 'request_duration_seconds_bucket{namespace="sock-shop", name="orders", le="+Inf"}'
+        values: "0+600x15"
+      - series: 'request_duration_seconds_bucket{namespace="sock-shop", name="catalogue", le="0.1"}'
+        values: "0+600x15"
+      - series: 'request_duration_seconds_bucket{namespace="sock-shop", name="catalogue", le="1"}'
+        values: "0+600x15"
+      - series: 'request_duration_seconds_bucket{namespace="sock-shop", name="catalogue", le="2.5"}'
+        values: "0+600x15"
+      - series: 'request_duration_seconds_bucket{namespace="sock-shop", name="catalogue", le="+Inf"}'
+        values: "0+600x15"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SockShopHighLatency
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: SockShopHighLatency
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              name: orders
+            exp_annotations:
+              summary: "sock-shop orders p99 latency is over 1s"
+              description: "orders's p99 request latency has been 2.485s for 5 minutes."

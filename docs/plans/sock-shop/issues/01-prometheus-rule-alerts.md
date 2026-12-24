@@ -1,6 +1,6 @@
 # Introduce PrometheusRule sock-shop alerts
 
-Status: needs-triage
+Status: done
 Blocked by: none
 
 There are sock-shop Grafana dashboards
@@ -12,3 +12,30 @@ kube-prometheus-stack is already deployed and would pick up a `PrometheusRule`.
 Note the sibling argocd-conductr repo unit-tests its rules with `promtool`
 (`make test-prom-rules`); worth copying that gate along with the rules. See
 [[../ci-testing/01-go-ginkgo-tests]].
+
+## Acceptance
+
+- [x] `apps/apps/sock-shop/base/prometheusrule.yaml`: `SockShopHighErrorRate`
+      (more than 5% 5xx for 5m) and `SockShopHighLatency` (p99 over 1s for
+      5m), per service, from the `request_duration_seconds` metrics the
+      dashboards use. It ships with the app (`app-manifest/` re-rendered),
+      so it exists only while an Experiment has sock-shop deployed, and the
+      Baseline (no firing alert but Watchdog) never sees it.
+- [x] `argo-chaos` may create and delete PrometheusRules
+      (`apps/apps/litmus/rbac.yaml`), as it does ServiceMonitors.
+- [x] `make test-prom-rules` runs `promtool test rules` on
+      `test/prom-rules/sock-shop.yaml`: each alert fires for the bad service
+      and stays silent for the good one and before `for:` elapses.
+      `promtool` is pinned at argocd-conductr's 2.55.1.
+- [x] The Pull Request workflow runs it; AGENTS.md, `docs/workflow.md` and
+      the Copilot instructions list it with the Static checks.
+
+## Comments
+
+- @claude (2026-12-24): Triaged `ready-for-agent` by the human; kept to two
+  alerts (sock-shop gets cheap fixes only). Raising both thresholds made the
+  promtool tests fail, so they test the rules. The rule passed a
+  server-side dry run against kube-prometheus-stack's admission webhook.
+  Not proven on a live run: no Experiment was run, so the alerts have not
+  been seen firing in Prometheus.
+

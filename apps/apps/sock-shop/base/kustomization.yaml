@@ -3,4 +3,5 @@ kind: Kustomization
 resources:
   - manifest.yaml
   - monitors.yaml
+  - prometheusrule.yaml
   - httproute.yaml

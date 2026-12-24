@@ -33,10 +33,12 @@ make fmt          # tofu fmt --check
 make lint         # go vet, tflint
 make validate     # kubeconform every manifest and kustomize overlay
 make test-unit    # unit tests, incl. the Tracked Branch guard
+make test-prom-rules  # promtool unit tests of the PrometheusRules
 ```
 
 **Done when:** all of them pass. CI runs the same: the Pull Request
-workflow runs `make fmt`, `make lint` and `make test-unit`; the test
+workflow runs `make fmt`, `make lint`, `make test-unit` and
+`make test-prom-rules`; the test
 workflow runs `tools/validate.sh`.
 
 The unit tests include the **Tracked Branch guard**: on every branch,

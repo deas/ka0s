@@ -25,3 +25,4 @@ plugin-cache/
 keys/*
 !keys/*.pub
 !keys/*-pub.asc
+test/prom-rules/*.rules.yaml

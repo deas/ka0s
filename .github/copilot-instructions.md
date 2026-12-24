@@ -53,7 +53,7 @@ committed state is pushed, as `main`, and Gitea's hook makes Flux sync at once.
 `make test` passed; `GIT_SERVER=github` runs that, not the checkout. The loops are
 in `docs/workflow.md`; agents work in worktrees cut from `main` (AGENTS.md).
 
-CI gates: `make fmt` (`tofu fmt`), `make lint` (`go vet`, `tflint`), `make test-unit`, `make validate`
+CI gates: `make fmt` (`tofu fmt`), `make lint` (`go vet`, `tflint`), `make test-unit`, `make test-prom-rules`, `make validate`
 (`tools/validate.sh`). `make test` is the Baseline check against the live cluster. Tools are pinned in `.tool-versions` and installed with `mise`, the only tool manager (no nix flake).
 
 ## Gotchas that look like something else

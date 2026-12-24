@@ -15,7 +15,7 @@ rules:
   resources: [deployments, statefulsets]
   verbs: [get, list, watch, create, patch, update, delete]
 - apiGroups: [monitoring.coreos.com]
-  resources: [servicemonitors, podmonitors]
+  resources: [servicemonitors, podmonitors, prometheusrules]
   verbs: [get, list, watch, create, patch, update, delete]
 # the target's route on the Gateway (apps/apps/sock-shop/base/httproute.yaml)
 - apiGroups: [gateway.networking.k8s.io]

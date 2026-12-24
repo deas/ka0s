@@ -1,0 +1,37 @@
+# sock-shop's alerts. They ship with the app (app-manifest/), so they exist
+# only while an Experiment has sock-shop deployed: the Baseline, which allows
+# no firing alert but Watchdog, never sees them. Unit tested by
+# `make test-prom-rules` (test/prom-rules/sock-shop.yaml).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: sock-shop
+  namespace: sock-shop
+  labels:
+    app: sock-shop
+    release: prometheus
+spec:
+  groups:
+    - name: sock-shop
+      rules:
+        - alert: SockShopHighErrorRate
+          expr: |
+            sum by (name) (rate(request_duration_seconds_count{namespace="sock-shop", status_code=~"5.."}[5m]))
+              / sum by (name) (rate(request_duration_seconds_count{namespace="sock-shop"}[5m]))
+              > 0.05
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "sock-shop {{ $labels.name }} answers more than 5% of requests with 5xx"
+            description: "{{ $labels.name }} has answered {{ $value | humanizePercentage }} of its requests with 5xx for 5 minutes."
+        - alert: SockShopHighLatency
+          expr: |
+            histogram_quantile(0.99, sum by (name, le) (rate(request_duration_seconds_bucket{namespace="sock-shop"}[5m])))
+              > 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "sock-shop {{ $labels.name }} p99 latency is over 1s"
+            description: "{{ $labels.name }}'s p99 request latency has been {{ $value | humanizeDuration }} for 5 minutes."

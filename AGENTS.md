@@ -229,7 +229,7 @@ is done); `make` lists every target.
 
 | Loop | Core commands | Main checkout only |
 | --- | --- | --- |
-| Static checks | `make fmt`, `make lint`, `make validate`, `make test-unit` (what CI runs) | no |
+| Static checks | `make fmt`, `make lint`, `make validate`, `make test-unit`, `make test-prom-rules` (what CI runs) | no |
 | Bring up | `make cluster-up` → `make test` (`GIT_SERVER=gitea` by default, `github` or a repo URL) | yes |
 | Change | commit → `make gitea-push` → `make test` (another Git Server: `make gitops-push`) | yes |
 | Release | `make test` → `git push origin main` (the one rule: `make test` passes first) | yes |
@@ -259,6 +259,7 @@ When you add, rename or remove a target a loop uses, update
 | `make generate-docs` | Regenerate `tf/README.md`'s inputs/outputs tables (terraform-docs) |
 | `make test` | The Baseline check against `kind-$KIND_CLUSTER` (from the `ENV`'s tfvars; `BASELINE_SETTLE_TIMEOUT`, default 20m) |
 | `make test-unit` | Unit tests: the Baseline check's, the Tracked Branch guard, the doc-targets check (no cluster; CI gate) |
+| `make test-prom-rules` | `promtool` unit tests of the PrometheusRules (`test/prom-rules/`; no cluster; CI gate) |
 | `make validate` | `tools/validate.sh` — kubeconform every manifest + kustomize overlay |
 | `make fmt` | `tofu fmt --check --recursive` (CI gate) |
 | `make lint` | `go vet ./...` and `tflint --recursive` (CI gate) |
@@ -285,7 +286,8 @@ add it manually.
 
 ## CI
 
-- `pr.yml` (PRs + push to main): `make fmt`, `make lint` and `make test-unit`.
+- `pr.yml` (PRs + push to main): `make fmt`, `make lint`, `make test-unit` and
+  `make test-prom-rules`.
 - `test.yaml`: `./tools/validate.sh`.
 
 Tools are provisioned with `jdx/mise-action`, so CI and localhost resolve the same
@@ -406,7 +408,7 @@ This repo's specifics:
   port (`tools/host-port`), and the UIs are reached on the Gateway's
   LoadBalancer IP.
 - **What a worktree runs:** the static checks, `make fmt`, `make lint`,
-  `make validate` and `make test-unit`, and the generators
+  `make validate`, `make test-unit` and `make test-prom-rules`, and the generators
   (`make render-app-manifests`, `make create-dashboard-configmaps`,
   `make generate-docs`). Never
   from a worktree, unless a human says so: `make cluster-up`,
