@@ -1,9 +1,31 @@
 # Recover the chaos 'enabled' panel in the sock-shop dashboard
 
-Status: needs-triage
+Status: done
 Blocked by: none
 
 The sock-shop dashboard used to surface whether chaos was currently active. That
 panel no longer works and needs re-wiring - most likely against the
 chaos-exporter metrics, which are scraped via
 `apps/apps/litmus/service-monitor-chaos-exporter.yaml`.
+
+## Acceptance
+
+- [x] No sock-shop dashboard queries `heptio_eventrouter_*` (eventrouter is
+      gone, observability 01).
+- [x] The chaos-period series (the "Chaos Experiments" panel and the
+      "Chaos Period" overlays on the Orders panels, in both dashboards) are
+      `sum(litmuschaos_awaited_experiments{fault_name="<fault>"}) or on()
+      vector(0)`: 1 while a fault's ChaosResult verdict is Awaited, else 0.
+- [x] `configmap-dashboards-sock-shop.yaml` is regenerated and keeps its
+      `grafana_dashboard` label.
+
+## Comments
+
+- @claude (2026-12-24): Triaged `ready-for-agent` by the human, done as a
+  cheap fix. The metric and its `fault_name` label are from chaos-exporter's
+  `controller/types.go` (the cluster runs 3.30.0), and a ChaosResult counts
+  as awaited until it has a verdict (`collect-data.go`). On the running
+  cluster the new query evaluates to 0; the exporter has no `litmuschaos_*`
+  series yet because no Experiment has run since the rebuild, so the panel
+  was not seen going to 1 during a run.
+

@@ -101,7 +101,7 @@ data:
           "steppedLine": true,
           "targets": [
             {
-              "expr": "heptio_eventrouter_normal_total{reason=\"ChaosInject\",involved_object_name=~\"pod-cpu-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} - on () (heptio_eventrouter_normal_total{reason=\"PostChaosCheck\",involved_object_name=~\"pod-cpu-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} OR on() vector(0))",
+              "expr": "sum(litmuschaos_awaited_experiments{fault_name=\"pod-cpu-hog\"}) or on() vector(0)",
               "format": "time_series",
               "instant": false,
               "interval": "",
@@ -111,7 +111,7 @@ data:
               "step": 2
             },
             {
-              "expr": "heptio_eventrouter_normal_total{reason=\"ChaosInject\",involved_object_name=~\"pod-memory-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} - on () (heptio_eventrouter_normal_total{reason=\"PostChaosCheck\",involved_object_name=~\"pod-memory-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} OR on() vector(0))",
+              "expr": "sum(litmuschaos_awaited_experiments{fault_name=\"pod-memory-hog\"}) or on() vector(0)",
               "format": "time_series",
               "instant": false,
               "interval": "",
@@ -522,7 +522,7 @@ data:
               "step": 2
             },
             {
-              "expr": "heptio_eventrouter_normal_total{reason=\"ChaosInject\",involved_object_name=~\"pod-memory-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} - on () (heptio_eventrouter_normal_total{reason=\"PostChaosCheck\",involved_object_name=~\"pod-memory-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} OR on() vector(0))",
+              "expr": "sum(litmuschaos_awaited_experiments{fault_name=\"pod-memory-hog\"}) or on() vector(0)",
               "interval": "",
               "legendFormat": "Chaos Period",
               "refId": "C"
@@ -658,7 +658,7 @@ data:
               "step": 2
             },
             {
-              "expr": "heptio_eventrouter_normal_total{reason=\"ChaosInject\",involved_object_name=~\"pod-memory-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} - on () (heptio_eventrouter_normal_total{reason=\"PostChaosCheck\",involved_object_name=~\"pod-memory-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} OR on() vector(0))",
+              "expr": "sum(litmuschaos_awaited_experiments{fault_name=\"pod-memory-hog\"}) or on() vector(0)",
               "interval": "",
               "legendFormat": "Chaos Period",
               "refId": "D"
@@ -795,7 +795,7 @@ data:
               "step": 2
             },
             {
-              "expr": "heptio_eventrouter_normal_total{reason=\"ChaosInject\",involved_object_name=~\"pod-cpu-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} - on () (heptio_eventrouter_normal_total{reason=\"PostChaosCheck\",involved_object_name=~\"pod-cpu-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} OR on() vector(0))",
+              "expr": "sum(litmuschaos_awaited_experiments{fault_name=\"pod-cpu-hog\"}) or on() vector(0)",
               "interval": "",
               "legendFormat": "Chaos Period",
               "refId": "C"
@@ -932,7 +932,7 @@ data:
               "step": 2
             },
             {
-              "expr": "heptio_eventrouter_normal_total{reason=\"ChaosInject\",involved_object_name=~\"pod-cpu-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} - on () (heptio_eventrouter_normal_total{reason=\"PostChaosCheck\",involved_object_name=~\"pod-cpu-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} OR on() vector(0))",
+              "expr": "sum(litmuschaos_awaited_experiments{fault_name=\"pod-cpu-hog\"}) or on() vector(0)",
               "interval": "",
               "legendFormat": "Chaos Period",
               "refId": "D"
@@ -2208,7 +2208,7 @@ data:
           "steppedLine": true,
           "targets": [
             {
-              "expr": "heptio_eventrouter_normal_total{reason=\"ChaosInject\",involved_object_name=~\"pod-cpu-hog.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} - on () (heptio_eventrouter_normal_total{reason=\"PostChaosCheck\",involved_object_name=~\"pod-cpu-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} OR on() vector(0))",
+              "expr": "sum(litmuschaos_awaited_experiments{fault_name=\"pod-cpu-hog\"}) or on() vector(0)",
               "format": "time_series",
               "instant": false,
               "interval": "",
@@ -2218,7 +2218,7 @@ data:
               "step": 2
             },
             {
-              "expr": "heptio_eventrouter_normal_total{reason=\"ChaosInject\",involved_object_name=~\"pod-memory-hog.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} - on () (heptio_eventrouter_normal_total{reason=\"PostChaosCheck\",involved_object_name=~\"pod-memory-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} OR on() vector(0))",
+              "expr": "sum(litmuschaos_awaited_experiments{fault_name=\"pod-memory-hog\"}) or on() vector(0)",
               "format": "time_series",
               "instant": false,
               "interval": "",
@@ -2629,7 +2629,7 @@ data:
               "step": 2
             },
             {
-              "expr": "heptio_eventrouter_normal_total{reason=\"ChaosInject\",involved_object_name=~\"pod-memory-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} - on () (heptio_eventrouter_normal_total{reason=\"PostChaosCheck\",involved_object_name=~\"pod-memory-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} OR on() vector(0))",
+              "expr": "sum(litmuschaos_awaited_experiments{fault_name=\"pod-memory-hog\"}) or on() vector(0)",
               "interval": "",
               "legendFormat": "Chaos Period",
               "refId": "C"
@@ -2765,7 +2765,7 @@ data:
               "step": 2
             },
             {
-              "expr": "heptio_eventrouter_normal_total{reason=\"ChaosInject\",involved_object_name=~\"pod-memory-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} - on () (heptio_eventrouter_normal_total{reason=\"PostChaosCheck\",involved_object_name=~\"pod-memory-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} OR on() vector(0))",
+              "expr": "sum(litmuschaos_awaited_experiments{fault_name=\"pod-memory-hog\"}) or on() vector(0)",
               "interval": "",
               "legendFormat": "Chaos Period",
               "refId": "D"
@@ -2902,7 +2902,7 @@ data:
               "step": 2
             },
             {
-              "expr": "heptio_eventrouter_normal_total{reason=\"ChaosInject\",involved_object_name=~\"pod-cpu-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} - on () (heptio_eventrouter_normal_total{reason=\"PostChaosCheck\",involved_object_name=~\"pod-cpu-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} OR on() vector(0))",
+              "expr": "sum(litmuschaos_awaited_experiments{fault_name=\"pod-cpu-hog\"}) or on() vector(0)",
               "interval": "",
               "legendFormat": "Chaos Period",
               "refId": "C"
@@ -3039,7 +3039,7 @@ data:
               "step": 2
             },
             {
-              "expr": "heptio_eventrouter_normal_total{reason=\"ChaosInject\",involved_object_name=~\"pod-cpu-hog.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} - on () (heptio_eventrouter_normal_total{reason=\"PostChaosCheck\",involved_object_name=~\"pod-cpu-hog-.*\", involved_object_namespace=\"litmus\", involved_object_kind=\"ChaosEngine\"} OR on() vector(0))",
+              "expr": "sum(litmuschaos_awaited_experiments{fault_name=\"pod-cpu-hog\"}) or on() vector(0)",
               "interval": "",
               "legendFormat": "Chaos Period",
               "refId": "D"
