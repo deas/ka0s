@@ -30,3 +30,14 @@ From the main-only grilling (2026-12-24, sibling-alignment 22):
 - [ ] `flux-conductr`'s unit check that README, AGENTS.md and `docs/*.md` name
       only `make` targets a Makefile documents with `##` (`test/doc_targets*.go`)
       is not ported. `docs/workflow.md` is where it would earn its keep.
+
+Seen while writing `docs/workflow.md` (2026-12-24), where ka0s differs from
+`flux-conductr` outside the branch model:
+
+- [ ] `make cluster-down` leaves the `kind-ka0s` kube context behind;
+      `flux-conductr`'s drops it (`tools/forget-kube-context`).
+- [ ] `make lint` is `tflint` only; `flux-conductr`'s runs `go vet` too, and
+      ka0s's `test/` has grown.
+- [ ] `tf/` has no `generate-docs` target and no generated inputs table in its
+      README (only the old `docker-generate-docs`); `flux-conductr` uses
+      terraform-docs.
