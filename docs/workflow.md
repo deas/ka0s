@@ -152,10 +152,13 @@ Bring up starts clean.
 make cluster-down
 ```
 
-**Done when:** `kind get clusters` no longer lists `ka0s`.
+**Done when:** `kind get clusters` no longer lists `ka0s`, and
+`kubectl config get-contexts` no longer lists `kind-ka0s`.
 
 `cluster-down` runs `make -C tf quick-destroy` in the Env's workspace: it
-removes the kind node, then the state — faster than `tofu destroy`.
+removes the kind node, then the state — faster than `tofu destroy`. Then
+`tools/forget-kube-context` drops the `kind-ka0s` context, cluster and user
+from the kubeconfig, and unsets the current context if it was that one.
 
 ## Operate
 

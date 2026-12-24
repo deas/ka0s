@@ -60,8 +60,9 @@ cluster-proxy-up: ## Bring up the proxy/custom-CA variant (envs/local-proxy)
 	$(MAKE) cluster-up ENV=local-proxy
 
 .PHONY: cluster-down
-cluster-down: ## Tear down the ENV cluster (kind node + that workspace's tofu state)
+cluster-down: ## Tear down the ENV cluster (kind node, that workspace's tofu state, kube context)
 	cd tf && tofu workspace select $(TF_WORKSPACE_FOR_ENV) && $(MAKE) quick-destroy TFVARS=$(ENV).tfvars
+	@tools/forget-kube-context "kind-$(KIND_CLUSTER)"
 
 .PHONY: cluster-urls
 cluster-urls: ## Show the UIs behind the Gateway, one listener each, with their logins
