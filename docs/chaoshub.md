@@ -77,6 +77,34 @@ The `appFlavour` workflow parameter (`weak` | `resilient` | `""`) picks which on
 `""` uses a pre-existing app. Experiments default to the containerd socket
 (`/var/run/containerd/containerd.sock`).
 
+The app ships its own ServiceMonitors and its alerts (a `PrometheusRule`), so
+they exist only while a run has sock-shop deployed.
+
+## Running the Experiment without ChaosCenter
+
+ChaosCenter fills in two labels when it starts a run; a Workflow created with
+`kubectl` needs both, or it is rejected or never starts:
+
+- `subject` — the file's `{{workflow.parameters.appNamespace}}_sock-shop` is
+  not a valid label value until ChaosCenter substitutes it.
+- `workflows.argoproj.io/controller-instanceid` — the Chaos Infrastructure's
+  workflow-controller only takes Workflows carrying its `instanceID`
+  (`workflow-controller-configmap` in `litmus`). Without it the Workflow
+  sits with no status at all.
+
+Against the Main checkout's cluster, with the target read from Gitea:
+
+```sh
+id=$(kubectl -n litmus get cm workflow-controller-configmap -o jsonpath='{.data.instanceID}')
+yq '(.spec.arguments.parameters[] | select(.name=="repoURL")).value = "http://gitea-http.gitea.svc.cluster.local:3000/gitea_admin/ka0s.git"
+    | .metadata.labels.subject = "sock-shop_sock-shop"
+    | .metadata.labels."workflows.argoproj.io/controller-instanceid" = "'"$id"'"' \
+  experiments/sock-shop/experiment.yaml | kubectl create -f -
+```
+
+A run takes about 15 minutes. Delete the finished Workflow before the next
+one: its name is fixed.
+
 ## Not hub content
 
 `assets/litmus/` holds standalone `ChaosEngine`s and old UI-exported workflows. It is

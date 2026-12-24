@@ -28,4 +28,8 @@ chaos-exporter metrics, which are scraped via
   cluster the new query evaluates to 0; the exporter has no `litmuschaos_*`
   series yet because no Experiment has run since the rebuild, so the panel
   was not seen going to 1 during a run.
-
+- @claude (2026-12-24): Proven live. A sock-shop Experiment run from
+  `main` (pushed to Gitea, started with `kubectl`, see
+  [chaoshub.md](../../../chaoshub.md)) took the new query from 0 to 1 while
+  `pod-cpu-hog` injected (13:04:44–13:06:16) and back to 0 after; every
+  fault's `litmuschaos_awaited_experiments` series appeared and ended at 0.

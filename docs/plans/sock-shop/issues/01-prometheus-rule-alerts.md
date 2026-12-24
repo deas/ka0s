@@ -38,4 +38,10 @@ Note the sibling argocd-conductr repo unit-tests its rules with `promtool`
   server-side dry run against kube-prometheus-stack's admission webhook.
   Not proven on a live run: no Experiment was run, so the alerts have not
   been seen firing in Prometheus.
-
+- @claude (2026-12-24): Proven live on the same run as sock-shop 02.
+  Prometheus loaded both rules (health ok) once the app was deployed and
+  dropped them when `delete-application` ran. `SockShopHighErrorRate` went
+  pending for `user` as load and `pod-cpu-hog` started and fired from
+  13:09:48 (during `pod-network-loss`) until the app was deleted;
+  `SockShopHighLatency` stayed inactive. Whether `user` errors under load
+  alone was not separated out. `make test` passed right after the run.
