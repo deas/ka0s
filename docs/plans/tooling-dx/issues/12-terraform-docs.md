@@ -1,0 +1,30 @@
+# `make generate-docs` regenerates `tf/README.md` with terraform-docs
+
+Status: done
+Blocked by: none
+
+`tf/README.md` has an inputs/outputs table between terraform-docs markers,
+but the only way to regenerate it was `make -C tf docker-generate-docs`,
+which needs Google's old `cft/developer-tools` image. `flux-conductr` runs
+terraform-docs from `.tool-versions`, with `tf/.terraform-docs.yml`.
+
+From the Backlog (seen while writing `docs/workflow.md`, 2026-12-24).
+
+## Acceptance
+
+- [x] `terraform-docs` is pinned in `.tool-versions` at `flux-conductr`'s
+      version (0.25.1), and `tf/.terraform-docs.yml` is `flux-conductr`'s.
+- [x] `make generate-docs` regenerates the tables in `tf/README.md`;
+      `docker-generate-docs` goes.
+- [x] AGENTS.md (target table, generated files, what a worktree runs),
+      `docs/workflow.md` and `tf/README.md` say so; the Backlog item goes.
+- [x] The Static checks pass.
+
+## Comments
+
+- @claude (2026-12-24): The target is in the root Makefile, not in
+  `tf/Makefile` as in `flux-conductr`, because AGENTS.md says a worktree
+  never runs anything under `make -C tf`. terraform-docs only reads
+  `tf/*.tf` and writes `tf/README.md`, so it is a generator a worktree can
+  run, like `make render-app-manifests`. The table was already current:
+  regenerating only changed the table's separator rows.

@@ -4,12 +4,14 @@
 
 See [main documentation](../README.md). Drive it through the root `Makefile`
 (`make cluster-up` / `cluster-down`), which picks the tofu workspace and tfvars per env.
+The tables below are generated: after changing a variable or output, run
+`make generate-docs` from the repo root.
 
 <!-- BEGINNING OF PRE-COMMIT-TERRAFORM DOCS HOOK -->
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | bootstrap\_path | Bootstrap path to yaml we apply before flux | `string` | `null` | no |
 | cilium\_helmrelease\_path | n/a | `string` | `"../apps/infra/cilium/release-cilium.yaml"` | no |
 | dns\_hosts | n/a | `map(string)` | `null` | no |
@@ -24,7 +26,6 @@ See [main documentation](../README.md). Drive it through the root `Makefile`
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | cluster | Object describing the whole created project |
-
 <!-- END OF PRE-COMMIT-TERRAFORM DOCS HOOK -->

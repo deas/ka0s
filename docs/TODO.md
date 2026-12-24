@@ -24,10 +24,3 @@ From the sibling-alignment grilling (2026-12-21), see
       promotion-gitops 05, not in ka0s, which has no Stages. Only if wanted there.
 - [ ] Running the Baseline in CI waits on `flux-conductr`'s Ticket for it rather
       than being invented here.
-
-Seen while writing `docs/workflow.md` (2026-12-24), where ka0s differs from
-`flux-conductr` outside the branch model:
-
-- [ ] `tf/` has no `generate-docs` target and no generated inputs table in its
-      README (only the old `docker-generate-docs`); `flux-conductr` uses
-      terraform-docs.

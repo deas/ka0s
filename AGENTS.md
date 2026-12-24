@@ -256,6 +256,7 @@ When you add, rename or remove a target a loop uses, update
 | `make prom-query Q='<PromQL>'` | Run one PromQL query through the apiserver proxy |
 | `make all-loadbalancer-services` | LoadBalancer Services and their IP:port |
 | `make render-app-manifests` | Re-render `app-manifest/` from the sock-shop overlays |
+| `make generate-docs` | Regenerate `tf/README.md`'s inputs/outputs tables (terraform-docs) |
 | `make test` | The Baseline check against `kind-$KIND_CLUSTER` (from the `ENV`'s tfvars; `BASELINE_SETTLE_TIMEOUT`, default 20m) |
 | `make test-unit` | Unit tests: the Baseline check's, the Tracked Branch guard, the doc-targets check (no cluster; CI gate) |
 | `make validate` | `tools/validate.sh` — kubeconform every manifest + kustomize overlay |
@@ -276,6 +277,7 @@ re-run the target, commit the result:
 ```sh
 make create-dashboard-configmaps           # dashboards/sock-shop -> apps/infra/observability/configmap-dashboards-sock-shop.yaml
 make render-app-manifests                  # apps/apps/sock-shop/flavours/* -> app-manifest/
+make generate-docs                         # tf/*.tf -> tf/README.md's inputs/outputs tables
 ```
 
 Grafana picks dashboards up via the sidecar label — the dashboard target reminds you to
@@ -405,7 +407,8 @@ This repo's specifics:
   LoadBalancer IP.
 - **What a worktree runs:** the static checks, `make fmt`, `make lint`,
   `make validate` and `make test-unit`, and the generators
-  (`make render-app-manifests`, `make create-dashboard-configmaps`). Never
+  (`make render-app-manifests`, `make create-dashboard-configmaps`,
+  `make generate-docs`). Never
   from a worktree, unless a human says so: `make cluster-up`,
   `cluster-proxy-up`, `cluster-down`, `make test`, `gitea-push`,
   `gitops-push`, `cloud-provider-kind`, `gh-add-deploy-key`, anything under

@@ -68,13 +68,6 @@ docker-test-lint: ## Lint within docker container
 		$(REGISTRY_URL)/${DOCKER_IMAGE_DEVELOPER_TOOLS}:${DOCKER_TAG_VERSION_DEVELOPER_TOOLS} \
 		/usr/local/bin/test_lint.sh
 
-.PHONY: docker-generate-docs
-docker-generate-docs: ## Generate documentation
-	docker run --rm -it \
-		-v $(CURDIR):/workspace \
-		$(REGISTRY_URL)/${DOCKER_IMAGE_DEVELOPER_TOOLS}:${DOCKER_TAG_VERSION_DEVELOPER_TOOLS} \
-		/bin/bash -c 'source /usr/local/bin/task_helper_functions.sh && generate_docs'
-
 .terraform:
 	tofu init
 

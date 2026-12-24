@@ -129,6 +129,10 @@ render-app-manifests: ## Re-render app-manifest/ from the sock-shop flavour over
 	kustomize build apps/apps/sock-shop/flavours/weak      > app-manifest/weak-sock-shop.yaml
 	kustomize build apps/apps/sock-shop/flavours/resilient > app-manifest/resilient-sock-shop.yaml
 
+.PHONY: generate-docs
+generate-docs: ## Regenerate tf/README.md's inputs/outputs tables (terraform-docs, tf/.terraform-docs.yml)
+	terraform-docs tf
+
 ##@ Test & lint (CI entrypoints)
 
 .PHONY: fmt

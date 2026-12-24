@@ -118,10 +118,12 @@ target all read that one commit. Unreleased work reaches a cluster only this
 way: a cluster that reads GitHub (`GIT_SERVER=github`) runs GitHub's `main`.
 Another Git Server: `make gitops-push PUSH_URL=… REPO_URL=…`.
 
-Two checked-in files are generated from a directory. After editing their
-sources, run the target and commit the result with the change: `make
+Three checked-in files are generated. After editing their sources, run
+the target and commit the result with the change: `make
 render-app-manifests` (the sock-shop flavours, which an Experiment applies
-from the Git Server) and `make create-dashboard-configmaps`.
+from the Git Server), `make create-dashboard-configmaps`, and `make
+generate-docs` (`tf/README.md`'s inputs and outputs, after changing a
+variable or output in `tf/`).
 
 State changes go through this loop, not `kubectl apply` (`AGENTS.md`). To
 make every file name another repo, `make set-gitops-repo NEW_URL=…`.
