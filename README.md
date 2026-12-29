@@ -188,6 +188,20 @@ Once `make test` passes, the Chaos Infrastructure is connected and ChaosCenter l
 this repo's Experiments: open it with `make open-app` and log in with what
 `make litmus-login` prints.
 
+`make run-experiment` starts the sock-shop Experiment without the portal.
+
+<details open>
+<summary>Recording: five Faults against the weak sock-shop in 13 minutes</summary>
+
+The Experiment deploys the shop with one replica of everything, injects one Fault
+after another while Locust shops, and removes it again. The probes judge each
+Fault: only `disk-fill` fails, since nothing takes over from the one catalogue
+database. Played at 14×.
+
+![The sock-shop Experiment: four Faults pass, disk-fill fails, with the load beside them](./assets/experiment.gif)
+
+</details>
+
 See [docs/chaos-infrastructure.md](./docs/chaos-infrastructure.md) - there are three
 traps there that each look like something else.
 

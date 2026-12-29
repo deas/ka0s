@@ -1,6 +1,6 @@
 # 13 — Recordings of the loops, like flux-conductr's
 
-Status: claimed @claude — the Experiment run is not recorded yet
+Status: done
 Blocked by: none
 
 Scripted sessions (`assets/*.sh`) recorded with asciinema and rendered to the
@@ -11,7 +11,7 @@ an Experiment run takes the promotion's place.
       in the README with real time and speed.
 - [x] They hold no secret and no path of this machine; the cluster ends back on
       the checkout's HEAD.
-- [ ] A run of the sock-shop Experiment is recorded (`make record-experiment`)
+- [x] A run of the sock-shop Experiment is recorded (`make record-experiment`)
       and shown in the README.
 
 ## Comments
@@ -19,3 +19,7 @@ an Experiment run takes the promotion's place.
 2026-12-29 — The first Experiment recording stopped early: with the siblings'
 three kind clusters up, deploying sock-shop took the machine (16 CPUs, 43 GB, no
 swap) to a load of 600, and the API server timed out. The run was removed.
+
+2026-12-29 — Recorded with the siblings' clusters stopped: 13:02, load about 2,
+22 GB available. pod-cpu-hog, pod-delete, pod-network-loss and pod-memory-hog
+`Pass`, disk-fill `Fail`, as `weak` should.

@@ -19,18 +19,16 @@ step_phase() { # <workflow json> <step> - Pending until it starts
   jq -r --arg step "$2" '[.status.nodes[]? | select(.displayName == $step and .type == "Pod") | .phase][0] // "Pending"' <<<"$1"
 }
 
-read_verdicts() { # "<fault> <verdict> <probes passed>" of this run's finished Faults
-  kc -n litmus get chaosresults -o json | jq -r --arg since "$1" '
-    .items[] | select(.status.experimentStatus.phase | test("^(Completed|Error|Stopped)")) |
-    select(.metadata.creationTimestamp >= $since) |
+read_verdicts() { # "<fault> <verdict> <probes passed>" of every ChaosResult
+  kc -n litmus get chaosresults -o json | jq -r '.items[] |
     "\(.spec.experiment) \(.status.experimentStatus.verdict) \([.status.probeStatuses[]? | select(.status.verdict == "Passed")] | length)/\([.status.probeStatuses[]?] | length)"'
 }
 
-remember_verdicts() { # <since>
+remember_verdicts() { # <workflow json> - of the Faults this run is done with; results outlive a run
   local fault verdict
   while read -r fault verdict; do
-    [ -z "$fault" ] || verdicts[$fault]=$verdict
-  done <<<"$(read_verdicts "$1")"
+    case "$(step_phase "$1" "$fault")" in Succeeded | Failed) verdicts[$fault]=$verdict ;; esac
+  done <<<"$(read_verdicts 2>/dev/null)"
 }
 
 verdict_of() { # <fault> <phase>
@@ -44,7 +42,9 @@ verdict_of() { # <fault> <phase>
 }
 
 load_line() {
-  locust_stats | jq -r '"\(.user_count // 0) users, \(.total_rps // 0 | round) requests/s, \(.total_fail_per_sec // 0 | round) failing/s"'
+  # Its own total_rps is an average since it started
+  locust_stats | jq -r '([.stats[]? | select(.name == "Aggregated")][0] // {}) as $now |
+    "\(.user_count // 0) users, \($now.current_rps // 0 | round) requests/s, \($now.current_fail_per_sec // 0 | round) failing/s"'
 }
 
 show_run() { # <workflow json> - redraw the screen
@@ -59,12 +59,11 @@ show_run() { # <workflow json> - redraw the screen
 }
 
 watch_run() {
-  local current since
-  since=$(workflow_json | jq -r .metadata.creationTimestamp)
+  local current
   until [ "$SECONDS" -ge "$run_timeout" ]; do
     # The Faults load the node: one failed read is not a failed run
     current=$(workflow_json 2>/dev/null) || { sleep 3; continue; }
-    remember_verdicts "$since"
+    remember_verdicts "$current"
     show_run "$current"
     case "$(jq -r '.status.phase // ""' <<<"$current")" in
       Succeeded) return 0 ;;

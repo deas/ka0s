@@ -19,14 +19,18 @@ A human closes an item: deletes it, or turns it into a Ticket under
       the siblings' logs pipeline (Alloy → Loki), so ka0s takes the same
       shipper and versions rather than changing alone.
 
-- [ ] ci-testing 04 (Sync Rehearsal), 05 (`make test` waits for the pushed
-      commit): built, not yet proven on the `ka0s` cluster or in CI.
+- [ ] ci-testing 04 (Sync Rehearsal): proven on the cluster, not yet in CI.
 
 - [ ] A pushed change takes up to about 100 s to reach a component deep in the
       `dependsOn` chain (measured on `loadtest`, 2026-12-29): each level waits
       for kustomize-controller's default 30 s dependency retry.
       `--requeue-dependency=5s`, a patch in the `FluxInstance`s, would cut it.
       Wanted here, and in `flux-conductr`?
+
+- [ ] `pod-delete` passes on `weak` although every shopper request failed for
+      about 20 s (`assets/experiment.cast`, 03:49 to 04:11): its probe asks
+      `/catalogue` every 12 s with 3 retries, so it can miss the outage. Should
+      the probe be stricter, or is that outage within the Steady State?
 
 ## Loose ends
 
