@@ -29,6 +29,15 @@ spec:
     interval: 1m
   kustomize:
     patches:
+      # A Kustomization whose dependencies are not Ready yet asks again after
+      # this, 30s by default: a change waits once per level of dependsOn.
+      - target:
+          kind: Deployment
+          name: kustomize-controller
+        patch: |
+          - op: add
+            path: /spec/template/spec/containers/0/args/-
+            value: --requeue-dependency=5s
       - target:
           kind: Deployment
         patch: |
