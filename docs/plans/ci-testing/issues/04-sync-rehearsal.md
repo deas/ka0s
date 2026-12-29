@@ -1,6 +1,6 @@
 # 04 — Sync Rehearsal: apply the renders to a throwaway API server
 
-Status: ready-for-human — built; the proof on the cluster and CI remain
+Status: ready-for-human — built; proven on the cluster; CI remains
 Blocked by: none
 
 Both siblings replaced kubeconform with a Sync Rehearsal (`argocd-conductr`'s
@@ -21,7 +21,7 @@ too: kubeconform passes what the API server refuses, and
       `REHEARSAL=skip` overrides it, loudly.
 - [x] kubeconform is gone; the test workflow runs the Rehearsal.
 - [ ] CI passes on the change.
-- [ ] Proven on the cluster: a breaking commit is refused, the next good one is
+- [x] Proven on the cluster: a breaking commit is refused, the next good one is
       pushed and reaches the Baseline.
 
 ## Comments
@@ -32,3 +32,8 @@ the Experiment's manifests, and no image automation or `ResourceSet`. No
 runtime CRD is needed. About 36 s for both Envs. The refusals were tried with
 bad commits in a scratch clone. SOPS-encrypted Secrets are not handled:
 nothing enabled is encrypted.
+
+2026-12-29 — Proven on a cluster brought up cold through the gate: a commit with
+`replicas: "2"` on Locust was refused and Gitea's `main` did not move
+(`assets/refused-push.cast`); a good one was pushed and `make test` passed
+(`assets/change-loop.cast`).

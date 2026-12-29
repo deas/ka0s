@@ -62,7 +62,8 @@ watch_run() {
   local current since
   since=$(workflow_json | jq -r .metadata.creationTimestamp)
   until [ "$SECONDS" -ge "$run_timeout" ]; do
-    current=$(workflow_json)
+    # The Faults load the node: one failed read is not a failed run
+    current=$(workflow_json 2>/dev/null) || { sleep 3; continue; }
     remember_verdicts "$since"
     show_run "$current"
     case "$(jq -r '.status.phase // ""' <<<"$current")" in

@@ -22,10 +22,11 @@ A human closes an item: deletes it, or turns it into a Ticket under
 - [ ] ci-testing 04 (Sync Rehearsal), 05 (`make test` waits for the pushed
       commit): built, not yet proven on the `ka0s` cluster or in CI.
 
-- [ ] Recordings of the loops (`flux-conductr`'s tooling-dx 08: asciinema
-      sessions and their GIFs in the README): port them, or not? An Experiment
-      run would be the one worth recording here. `path-to-production.md` is not
-      ported: ka0s has no Stages.
+- [ ] A pushed change takes up to about 100 s to reach a component deep in the
+      `dependsOn` chain (measured on `loadtest`, 2026-12-29): each level waits
+      for kustomize-controller's default 30 s dependency retry.
+      `--requeue-dependency=5s`, a patch in the `FluxInstance`s, would cut it.
+      Wanted here, and in `flux-conductr`?
 
 ## Loose ends
 

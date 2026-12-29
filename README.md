@@ -140,6 +140,41 @@ applies it to a throwaway API server and refuses a commit that would not sync
 passed, is the Release, and `make cluster-up GIT_SERVER=github` runs that, not your
 checkout. The loops are in [`docs/workflow.md`](./docs/workflow.md).
 
+<details>
+<summary>Recording: from nothing to the Baseline in 11½ minutes</summary>
+
+`make cluster-up`, Flux's objects settling, `make test`. Played at 12×, on a
+machine that ran two other kind clusters. The output of `make cluster-up` is cut
+to its progress lines.
+
+![A cold bring-up: the cluster is created, Flux deploys everything, the Baseline holds](./assets/bring-up.gif)
+
+</details>
+
+<details open>
+<summary>Recording: a change, from the edit to the Baseline in 3 minutes</summary>
+
+Locust's users: edit, commit, `make gitea-push`, `make test`. Played at 3×. The
+cluster follows 108 seconds after the push, most of it Flux waiting for the
+Kustomizations that `loadtest` depends on. The output of `make gitea-push` is
+cut to its progress lines.
+
+![The Change loop: edit, commit, push, the cluster follows, the Baseline holds](./assets/change-loop.gif)
+
+</details>
+
+<details>
+<summary>Recording: a commit that would not sync never leaves the checkout</summary>
+
+`replicas: "2"`, a quoted number: kustomize accepts it, the Sync Rehearsal does
+not, and names the Flux object, the manifest and the field. Played at 2×: 67
+seconds in real time. The output of `make gitea-push` is cut to its progress
+lines and the report.
+
+![A refused push: the Sync Rehearsal names the bad field, the cluster is untouched](./assets/refused-push.gif)
+
+</details>
+
 If you want to see what a target will do before running it, dry-run it first:
 
 ```sh
