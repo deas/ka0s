@@ -33,7 +33,7 @@ var _ = Describe("Cluster Baseline", Label("cluster"), func() {
 		Expect(err).NotTo(HaveOccurred())
 	})
 
-	It("is met: every Flux object Ready, only Watchdog firing", func(ctx SpecContext) {
+	It("is met: every Flux object Ready on the pushed commit, only Watchdog firing", func(ctx SpecContext) {
 		timeout, err := settleTimeout()
 		Expect(err).NotTo(HaveOccurred(), "invalid %s", settleTimeoutEnv)
 

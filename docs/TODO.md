@@ -19,6 +19,14 @@ A human closes an item: deletes it, or turns it into a Ticket under
       the siblings' logs pipeline (Alloy → Loki), so ka0s takes the same
       shipper and versions rather than changing alone.
 
+- [ ] ci-testing 04 (Sync Rehearsal), 05 (`make test` waits for the pushed
+      commit): built, not yet proven on the `ka0s` cluster or in CI.
+
+- [ ] Recordings of the loops (`flux-conductr`'s tooling-dx 08: asciinema
+      sessions and their GIFs in the README): port them, or not? An Experiment
+      run would be the one worth recording here. `path-to-production.md` is not
+      ported: ka0s has no Stages.
+
 ## Loose ends
 
 From the sibling-alignment grilling (2026-12-21), see

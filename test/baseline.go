@@ -13,6 +13,8 @@ type ObjectState struct {
 	// Ready is the status of the Ready condition: True, False or Unknown.
 	Ready, Message string
 	Suspended      bool
+	// Behind is what the object has yet to catch up with, empty when nothing.
+	Behind string
 }
 
 // Alert is one Prometheus alert; only State "firing" counts.
@@ -90,13 +92,16 @@ func objectReasons(objects []ObjectState) []string {
 }
 
 func meetsBaseline(object ObjectState) bool {
-	return object.Ready == "True" && !object.Suspended
+	return object.Ready == "True" && !object.Suspended && object.Behind == ""
 }
 
 func describeObject(object ObjectState) string {
 	id := fmt.Sprintf("%s %s/%s", object.Kind, object.Namespace, object.Name)
 	if object.Suspended {
 		return id + " is suspended"
+	}
+	if object.Ready == "True" {
+		return id + " is behind: " + object.Behind
 	}
 	state := fmt.Sprintf("%s is Ready=%s", id, object.Ready)
 	if object.Message == "" {

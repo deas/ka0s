@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 
-# This script downloads the Flux OpenAPI schemas, then it validates the
-# Flux custom resources and the kustomize overlays using kubeconform.
+# This script checks that every YAML file parses and every kustomize overlay
+# builds, off parts included. What the API server accepts is the Sync
+# Rehearsal's to say (make rehearsal).
 # This script is meant to be run locally and in CI before the changes
 # are merged on the main branch that's synced by Flux.
 
@@ -19,37 +20,16 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# This script is meant to be run locally and in CI to validate the Kubernetes
-# manifests (including Flux custom resources) before changes are merged into
-# the branch synced by Flux in-cluster.
-
 # Prerequisites
 # - yq v4.6
 # - kustomize v4.1
-# - kubeconform v0.4.12
 
-set -o errexit
-
-echo "INFO - Downloading Flux OpenAPI schemas"
-mkdir -p /tmp/flux-crd-schemas/master-standalone-strict
-curl -sL https://github.com/fluxcd/flux2/releases/latest/download/crd-schemas.tar.gz | tar zxf - -C /tmp/flux-crd-schemas/master-standalone-strict
+set -o errexit -o pipefail
 
 find . -type f -name '*.yaml' -print0 | while IFS= read -r -d $'\0' file;
   do
     echo "INFO - Validating $file"
     yq e 'true' "$file" > /dev/null
-done
-
-# Secrets are skipped: SOPS-encrypted ones carry a sops field by design.
-kubeconform_config=("-strict" "-ignore-missing-schemas" "-skip" "Secret" "-schema-location" "default" "-schema-location" "/tmp/flux-crd-schemas" "-verbose")
-
-echo "INFO - Validating envs"
-find ./envs -maxdepth 2 -type f -name '*.yaml' -print0 | while IFS= read -r -d $'\0' file;
-  do
-    kubeconform "${kubeconform_config[@]}" "${file}"
-    if [[ ${PIPESTATUS[0]} != 0 ]]; then
-      exit 1
-    fi
 done
 
 # mirror kustomize-controller build options
@@ -60,9 +40,5 @@ echo "INFO - Validating kustomize overlays"
 find . -type f -name $kustomize_config -print0 | while IFS= read -r -d $'\0' file;
   do
     echo "INFO - Validating kustomization ${file/%$kustomize_config}"
-    kustomize build "${file/%$kustomize_config}" "${kustomize_flags[@]}" | \
-      kubeconform "${kubeconform_config[@]}"
-    if [[ ${PIPESTATUS[0]} != 0 ]]; then
-      exit 1
-    fi
+    kustomize build "${file/%$kustomize_config}" "${kustomize_flags[@]}" > /dev/null
 done

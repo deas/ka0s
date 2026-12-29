@@ -28,6 +28,9 @@ Argo CD instead of Flux.
 
 ### Goals
 
+Speed and security come first; stability follows from them
+([guiding principles](./AGENTS.md#guiding-principles)).
+
 - A Chaos Engineering environment you can rebuild from scratch, fast
 - The default `local` env has very few requirements and is optimized to run the whole
   Chaos stack plus the resilient Sock Shop on just enough resources
@@ -97,7 +100,7 @@ of failing loudly. Do not restructure them casually.
 ### Prerequisites
 
 - `make`
-- `docker` (for `kind`)
+- `docker` (for `kind`), with a rootful daemon
 - `mise` - installs everything else pinned in `.tool-versions` (`opentofu`, `flux2`,
   `kubectl`, `helm`, `istioctl`, `sops`, `gh`, `go`, ...)
 
@@ -113,7 +116,7 @@ Flux, plus cloud-provider-kind on the host) via the OpenTofu module in [`./tf`](
 
 ```sh
 make cluster-up            # the usual entrypoint (ENV=local, GIT_SERVER=gitea)
-make gitea-push            # after a commit: push it to the in-cluster Gitea, Flux syncs at once
+make gitea-push            # after a commit: rehearse it, push it to the in-cluster Gitea, Flux syncs at once
 make cluster-proxy-up      # the proxy / custom-CA variant (ENV=local-proxy)
 make cluster-urls          # every UI behind the Gateway, with its login
 make open-app              # open the Litmus portal through the Gateway
@@ -131,7 +134,9 @@ make cluster-up ENV=local-proxy
 
 Flux reads the in-cluster Gitea by default, so a **committed** change reaches the
 cluster with `make gitea-push`, whatever branch is checked out, and never needs
-GitHub. `main` is the only long-lived branch: `git push origin main`, after `make test`
+GitHub. It first runs the **Sync Rehearsal**: it renders what Flux would deploy,
+applies it to a throwaway API server and refuses a commit that would not sync
+(`make rehearsal` runs it alone, without a cluster). `main` is the only long-lived branch: `git push origin main`, after `make test`
 passed, is the Release, and `make cluster-up GIT_SERVER=github` runs that, not your
 checkout. The loops are in [`docs/workflow.md`](./docs/workflow.md).
 

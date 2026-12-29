@@ -46,7 +46,7 @@ the decisions that need a why are ADRs
 - **Tooling**: mise only; the nix flake and `src/` go.
 - **`local-proxy`** stays, with no Baseline until networking 02.
 - **CI** matches the siblings: fmt, lint and `make test-unit` on PRs,
-  `validate.sh` in test; no e2e workflow.
+  `validate.sh` and the Sync Rehearsal in test; no e2e workflow.
 - No Stages: ka0s has nothing to promote.
 
 ## Order

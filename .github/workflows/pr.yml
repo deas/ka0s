@@ -13,10 +13,7 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@v7
-    #- name: Setup tools
-    #  uses: ./.github/actions/tools
-    # TODO: With `act` : Error response from daemon: pull access denied for act-github-actions-tools-dockeraction, repository does not exist or may require 'docker login': denied: requested access to the resource is denied
-    # opentofu + tflint (and kubeconform/kustomize/yq/helm) come from
+    # opentofu + tflint (and kustomize/yq/helm) come from
     # .tool-versions via mise, so CI and localhost run the same pins.
     - uses: jdx/mise-action@v5
       with:

@@ -45,8 +45,8 @@ _Avoid_: baseline, healthy
 
 **Baseline**:
 The state a fresh clone plus only the documented Out-of-git Inputs reaches by
-itself: every Flux `Kustomization`, `HelmRelease` and source `Ready`, a
-connected Chaos Infrastructure, the ChaosHub listing this repo's Experiments,
+itself: every Flux `Kustomization`, `HelmRelease` and source `Ready` on the
+commit the Git Server has, a connected Chaos Infrastructure, the ChaosHub listing this repo's Experiments,
 and no alert firing except `Watchdog`, with no
 accepted stragglers. Says nothing about any workload's Steady State.
 _Avoid_: known stragglers, mostly green, steady state
@@ -81,6 +81,13 @@ _Avoid_: gitops branch, sync branch, working branch
 `git push origin main`, after the Baseline passed on the cluster. It is an
 ordinary fast-forward: `main` is the only long-lived branch.
 _Avoid_: squash, publish
+
+**Sync Rehearsal**:
+Applying everything an Env's Flux objects and the sock-shop Experiment deploy,
+the way a sync from scratch would, to a throwaway API server with no
+controllers. Passing proves the API server accepts it, not that it runs:
+evidence short of the Baseline, never a substitute for it. Runs no Fault.
+_Avoid_: dry-run, e2e test, integration test, chaos test
 
 **Main checkout**:
 The human's clone of the repo; the only copy that owns the running cluster

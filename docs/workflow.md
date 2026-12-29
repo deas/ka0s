@@ -31,15 +31,31 @@ test`, `tools/` and the targets that call `kubectl` act on
 ```sh
 make fmt          # tofu fmt --check
 make lint         # go vet, tflint
-make validate     # kubeconform every manifest and kustomize overlay
+make validate     # yq, kustomize build
 make test-unit    # unit tests, incl. the Tracked Branch guard
 make test-prom-rules  # promtool unit tests of the PrometheusRules
+make rehearsal    # Sync Rehearsal: what Flux would deploy, on a throwaway API server
 ```
 
 **Done when:** all of them pass. CI runs the same: the Pull Request
 workflow runs `make fmt`, `make lint`, `make test-unit` and
 `make test-prom-rules`; the test
-workflow runs `tools/validate.sh`.
+workflow runs `tools/validate.sh` and `make rehearsal`.
+
+`make rehearsal` is the Sync Rehearsal (`CONTEXT.md`), ported from
+`flux-conductr`: for `local` and `local-proxy` it renders the Env with
+`tools/render-env.sh`, following every Flux object from `envs/<env>`
+(Kustomizations, HelmReleases, the `FluxInstance`), adds `app-manifest/`, which
+the sock-shop Experiment applies, and applies it all to a throwaway API server
+(envtest, pinned in `.tool-versions`) the way Flux would. It fails naming every
+applier and manifest the API server refuses. A CR whose CRD is in no render
+fails unless `test/runtime-crds.yaml` names its `group`, `kind` and the
+`reason` it is registered at runtime; nothing needs that file today, so there
+is none. Passing is evidence short of the Baseline, never a substitute for it:
+no controller runs, so it does not see pods that do not start or a missing
+`dependsOn`. It needs the network (charts, Flux's manifests). Not rehearsed:
+off parts (`make validate` only builds them), and what ChaosCenter and an
+Experiment create at runtime.
 
 The unit tests include the **Tracked Branch guard**: on every branch,
 worktrees included, the four Tracked Branch settings must name `main`, the
@@ -60,7 +76,7 @@ are not checked.
 Gitea, `FluxInstance` — that then manages itself from git.
 **Acts on:** a new kind cluster `ka0s`, and its in-cluster Gitea.
 **Main checkout only:** yes.
-**Needs:** the tools and Docker. No key, no cloud account.
+**Needs:** the tools and a rootful Docker daemon. No key, no cloud account.
 
 ```sh
 make cluster-up    # reads GIT_SERVER: gitea (default), github or a repo URL
@@ -81,14 +97,17 @@ How it works:
   host-side LoadBalancer helper every kind cluster here shares) and adds
   Gitea's push hook.
 - With Gitea, OpenTofu pushes the current branch's **committed** state there
-  as `main` before Flux starts: commit first.
+  as `main` before Flux starts: commit first. `cluster-up` first runs that
+  commit's Sync Rehearsal, and creates nothing when it fails.
 - With `GIT_SERVER=github` the cluster runs GitHub's `main`, the Release,
   not the checkout.
 - `make cluster-urls` prints the UIs behind the Gateway with their logins.
 
 `make test` waits up to 20 minutes for the Baseline
 (`BASELINE_SETTLE_TIMEOUT=30m make test` changes that) and passes as soon as
-it holds.
+it holds. It asks the Git Server for its commit, so run right after a push it
+waits until Flux has fetched and applied that commit. A failure names each
+object that is not Ready or behind.
 
 `make cluster-proxy-up` brings up the `local-proxy` Env instead: its own
 tofu workspace and its own cluster, `ka0s-proxy`. It has no Baseline yet
@@ -104,12 +123,12 @@ through Flux the cluster.
 
 ```sh
 # edit manifests, commit, then:
-make gitea-push    # the current branch's commits, to the in-cluster Gitea
+make gitea-push    # Sync Rehearsal, then the current branch's commits to the in-cluster Gitea
 make test          # the Baseline still holds
 ```
 
-**Done when:** the Kustomizations are Ready at the new revision and `make
-test` passes. Gitea shows Flux's sync result as a commit status on each
+**Done when:** `make test` passes; it waits for the Kustomizations to be Ready
+at the pushed commit. Gitea shows Flux's sync result as a commit status on each
 commit.
 
 `gitea-push` pushes the current branch, whatever its name, as the Tracked
@@ -119,6 +138,12 @@ push hook makes Flux sync at once. Flux, the ChaosHub and an Experiment's
 target all read that one commit. Unreleased work reaches a cluster only this
 way: a cluster that reads GitHub (`GIT_SERVER=github`) runs GitHub's `main`.
 Another Git Server: `make gitops-push PUSH_URL=… REPO_URL=…`.
+
+`gitea-push` first rehearses the committed HEAD (`tools/rehearse-commit`):
+uncommitted changes neither help nor hurt it. A commit that fails is not
+pushed; the report says why. `REHEARSAL=skip make gitea-push` pushes anyway
+and says so. `make gitops-push` and a direct `make -C tf apply` do not
+rehearse.
 
 Three checked-in files are generated. After editing their sources, run
 the target and commit the result with the change: `make
@@ -135,7 +160,8 @@ make every file name another repo, `make set-gitops-repo NEW_URL=…`.
 **Purpose:** publish what the cluster has proven: GitHub's `main` is the
 Release ([ADR 0004](./adr/0004-main-only-branch.md)).
 **Acts on:** GitHub's `main`, and every cluster that reads it.
-**Main checkout only:** yes — `make test` needs its cluster.
+**Main checkout only:** yes — `make test` needs its cluster. Human only: an
+agent hands back a pushed `feature-*` branch (`AGENTS.md`, *Worktrees*).
 **Needs:** the change committed on local `main` and pushed to Gitea (Change).
 
 ```sh

@@ -46,7 +46,8 @@ target:
 # directly. See tf/Makefile for the underlying apply/quick-destroy engine.
 
 .PHONY: cluster-up
-cluster-up: ## Bring up the ENV cluster (kind -> cilium -> flux, plus cloud-provider-kind), reading GIT_SERVER (gitea by default, github or a repo URL)
+cluster-up: ## Bring up the ENV cluster (kind -> cilium -> flux, plus cloud-provider-kind), reading GIT_SERVER (gitea by default, once HEAD's Sync Rehearsal passes; github or a repo URL)
+	if [ "$(GIT_SERVER)" = gitea ] ; then tools/rehearse-commit ; fi
 	cd tf && $(MAKE) .terraform && tofu workspace select -or-create $(TF_WORKSPACE_FOR_ENV) && TF_VAR_git_server="$(GIT_SERVER)" $(MAKE) apply TFVARS=$(ENV).tfvars
 	$(MAKE) cloud-provider-kind
 	if [ "$(GIT_SERVER)" = gitea ] ; then tools/gitea hook ; fi
@@ -81,7 +82,8 @@ all-loadbalancer-services: ## Show the LoadBalancer services and their IP:port (
 ##@ Git Server
 
 .PHONY: gitea-push
-gitea-push: ## Push the current branch to the in-cluster Gitea, URLs rewritten to read it (the fast loop)
+gitea-push: ## Push the current branch to the in-cluster Gitea, URLs rewritten to read it, once its Sync Rehearsal passes (REHEARSAL=skip overrides)
+	tools/rehearse-commit
 	tools/gitea push
 
 .PHONY: gitops-push
@@ -151,14 +153,18 @@ test-prom-rules: ## Unit test the PrometheusRules with promtool (no cluster; CI 
 
 .PHONY: test
 test: ## The Baseline check against kind-$(KIND_CLUSTER) (BASELINE_SETTLE_TIMEOUT, default 20m)
-	go test ./... -count=1 -timeout 1h -coverprofile cover.out
+	go test ./... -count=1 -timeout 1h -coverprofile cover.out -ginkgo.label-filter='!rehearsal'
 
 .PHONY: test-unit
 test-unit: ## The Baseline check's unit tests only (no cluster)
 	go test ./... -count=1 --ginkgo.label-filter=unit
 
+.PHONY: rehearsal
+rehearsal: ## Sync Rehearsal: apply everything Flux would deploy, per Env, to a throwaway API server (no cluster)
+	go test ./test -v -count=1 -timeout 35m -ginkgo.label-filter=rehearsal
+
 .PHONY: validate
-validate: ## Validate YAML - kubeconform every manifest + kustomize overlay
+validate: ## Validate YAML (yq, kustomize build)
 	./tools/validate.sh
 
 ##@ Keys & secrets

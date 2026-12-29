@@ -7,7 +7,7 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-func fluxObject(spec map[string]interface{}, conditions ...interface{}) unstructured.Unstructured {
+func testObject(spec map[string]interface{}, conditions ...interface{}) unstructured.Unstructured {
 	object := map[string]interface{}{
 		"metadata": map[string]interface{}{"namespace": "flux-system", "name": "podinfo"},
 		"spec":     spec,
@@ -26,19 +26,19 @@ var _ = Describe("Flux object state", Label("unit"), func() {
 			Expect(objectState("HelmRelease", object)).To(Equal(want))
 		},
 		Entry("Ready among other conditions",
-			fluxObject(map[string]interface{}{}, condition("Reconciling", "True", ""), condition("Ready", "False", "chart not found")),
+			testObject(map[string]interface{}{}, condition("Reconciling", "True", ""), condition("Ready", "False", "chart not found")),
 			ObjectState{Kind: "HelmRelease", Namespace: "flux-system", Name: "podinfo", Ready: "False", Message: "chart not found"}),
 		Entry("no conditions yet is Unknown",
-			fluxObject(map[string]interface{}{}),
+			testObject(map[string]interface{}{}),
 			ObjectState{Kind: "HelmRelease", Namespace: "flux-system", Name: "podinfo", Ready: "Unknown"}),
 		Entry("suspended",
-			fluxObject(map[string]interface{}{"suspend": true}, condition("Ready", "True", "")),
+			testObject(map[string]interface{}{"suspend": true}, condition("Ready", "True", "")),
 			ObjectState{Kind: "HelmRelease", Namespace: "flux-system", Name: "podinfo", Ready: "True", Suspended: true}),
 	)
 
 	It("skips OCI HelmRepositories, which Flux keeps no status for", func() {
-		Expect(reconciled("HelmRepository", fluxObject(map[string]interface{}{"type": "oci"}))).To(BeFalse())
-		Expect(reconciled("HelmRepository", fluxObject(map[string]interface{}{"type": "default"}))).To(BeTrue())
-		Expect(reconciled("OCIRepository", fluxObject(map[string]interface{}{"type": "oci"}))).To(BeTrue())
+		Expect(reconciled("HelmRepository", testObject(map[string]interface{}{"type": "oci"}))).To(BeFalse())
+		Expect(reconciled("HelmRepository", testObject(map[string]interface{}{"type": "default"}))).To(BeTrue())
+		Expect(reconciled("OCIRepository", testObject(map[string]interface{}{"type": "oci"}))).To(BeTrue())
 	})
 })

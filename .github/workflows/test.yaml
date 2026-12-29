@@ -13,12 +13,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      # tools/validate.sh needs kubeconform, kustomize and mikefarah yq. mise
-      # pins all three via .tool-versions; .github/actions/tools is the older
-      # self-contained path, kept as a fallback.
+      # tools/validate.sh needs kustomize and mikefarah yq; mise pins both via
+      # .tool-versions.
       - uses: jdx/mise-action@v5
         with:
           version: 2026.12.14 # the mise version, as in flux-conductr
           install: true
       - name: Validate manifests
         run: ./tools/validate.sh
+
+  rehearsal:
+    name: Sync Rehearsal
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          version: 2026.12.14 # the mise version, as in flux-conductr
+          install: true
+      - name: Rehearse
+        run: make rehearsal

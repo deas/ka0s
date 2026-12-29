@@ -29,6 +29,22 @@ State is changed **declaratively**: edit manifests, commit, let Flux reconcile. 
 `kubectl apply` to mutate cluster state except during initial bootstrap, or where a
 manifest provably cannot be committed (the Litmus execution plane — see below).
 
+## Guiding principles
+
+As in the siblings: speed and security come first; stability follows from
+them. **Build for change** is how we get all three.
+
+- **Speed** (agility): short cycles from localhost to production. Prefer small,
+  reversible changes over long preparation.
+- **Security**: never traded for speed. If the two conflict, find a faster
+  secure way or ask a human maintainer.
+- **Stability**: comes from small changes and fast recovery, not from slowing
+  down. Accept a recoverable outage; never accept data loss.
+- **Build for change**: the next change should be cheap and safe. Keep parts
+  small, simple and replaceable, and carry old systems forward in steps rather
+  than rewriting them. Don't build for imagined futures: simple code is easier
+  to change than flexible code.
+
 ## Repository layout
 
 - `envs/<env>/` — the Flux entrypoint. **Bootstrap manifests only**; no component
@@ -65,9 +81,10 @@ manifest provably cannot be committed (the Litmus execution plane — see below)
 
 - `test/` — the Baseline check (Go, Ginkgo), ported from flux-conductr: a pure
   verdict (`baseline.go`) with unit tests, and the live gather (`cluster_test.go`, and
-  `chaoscenter_test.go`, which asks ChaosCenter through the Gateway).
+  `chaoscenter_test.go`, which asks ChaosCenter through the Gateway); and the
+  Sync Rehearsal (`rehearsal*.go`, rendering with `tools/render-env.sh`).
 
-- `tools/` — helper Bash scripts (`validate.sh`, `gitea`, `gitops-push`,
+- `tools/` — helper Bash scripts (`validate.sh`, `render-env.sh`, `rehearse-commit`, `gitea`, `gitops-push`,
   `cloud-provider-kind`, `gen-keys.sh`, …).
 
 - `tf/` — the OpenTofu module: the cluster-lifecycle **engine**. The root `Makefile`'s
@@ -229,10 +246,10 @@ is done); `make` lists every target.
 
 | Loop | Core commands | Main checkout only |
 | --- | --- | --- |
-| Static checks | `make fmt`, `make lint`, `make validate`, `make test-unit`, `make test-prom-rules` (what CI runs) | no |
+| Static checks | `make fmt`, `make lint`, `make validate`, `make test-unit`, `make test-prom-rules`, `make rehearsal` (what CI runs) | no |
 | Bring up | `make cluster-up` → `make test` (`GIT_SERVER=gitea` by default, `github` or a repo URL) | yes |
-| Change | commit → `make gitea-push` → `make test` (another Git Server: `make gitops-push`) | yes |
-| Release | `make test` → `git push origin main` (the one rule: `make test` passes first) | yes |
+| Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` (another Git Server: `make gitops-push`) | yes |
+| Release (human only) | `make test` → `git push origin main` (the one rule: `make test` passes first) | yes |
 | Tear down | `make cluster-down` | yes |
 
 When you add, rename or remove a target a loop uses, update
@@ -249,7 +266,7 @@ When you add, rename or remove a target a loop uses, update
 | `make cluster-down` | Tear down the `ENV` cluster |
 | `make cluster-urls` | List the UIs behind the Gateway, one listener each, with their logins |
 | `make open-app` | Open the Litmus portal |
-| `make gitea-push` | Push the current branch's commits to the in-cluster Gitea (the edit loop) |
+| `make gitea-push` | Rehearse HEAD, then push the current branch's commits to the in-cluster Gitea (the edit loop) |
 | `make gitops-push` | Push to another Git Server (`PUSH_URL`, `REPO_URL`) |
 | `make litmus-login` | Print the ChaosCenter admin user and its generated password |
 | `make litmus-mongo-login` / `litmus-mongo-shell` | Print the litmus MongoDB root login / open `mongosh` on its replica set |
@@ -260,7 +277,8 @@ When you add, rename or remove a target a loop uses, update
 | `make test` | The Baseline check against `kind-$KIND_CLUSTER` (from the `ENV`'s tfvars; `BASELINE_SETTLE_TIMEOUT`, default 20m) |
 | `make test-unit` | Unit tests: the Baseline check's, the Tracked Branch guard, the doc-targets check (no cluster; CI gate) |
 | `make test-prom-rules` | `promtool` unit tests of the PrometheusRules (`test/prom-rules/`; no cluster; CI gate) |
-| `make validate` | `tools/validate.sh` — kubeconform every manifest + kustomize overlay |
+| `make rehearsal` | The Sync Rehearsal (CONTEXT.md): what Flux and the sock-shop Experiment deploy, per Env, applied to a throwaway API server (no cluster; CI gate) |
+| `make validate` | `tools/validate.sh` — every YAML file parses, every kustomize overlay builds |
 | `make fmt` | `tofu fmt --check --recursive` (CI gate) |
 | `make lint` | `go vet ./...` and `tflint --recursive` (CI gate) |
 
@@ -288,7 +306,7 @@ add it manually.
 
 - `pr.yml` (PRs + push to main): `make fmt`, `make lint`, `make test-unit` and
   `make test-prom-rules`.
-- `test.yaml`: `./tools/validate.sh`.
+- `test.yaml`: `./tools/validate.sh` and `make rehearsal`.
 
 Tools are provisioned with `jdx/mise-action`, so CI and localhost resolve the same
 binaries. The live Baseline check, `make test`, needs a cluster and runs locally, as in
@@ -298,8 +316,11 @@ the siblings.
 
 **`mise` is the only tool manager**, locally and in CI: `make install-tools` installs
 everything pinned in `.tool-versions` (`sops`, `tflint`, `opentofu`, `flux2`,
-`kubeconform`, `kustomize`, `yq`, `helm`, `go`, `kubectl`, `gh`, `istioctl`). The shared
+`kustomize`, `yq`, `helm`, `go`, `kubectl`, `gh`, `promtool`, `terraform-docs`, `jq`,
+`flux-operator`, the envtest API server, `istioctl`). The shared
 tools carry flux-conductr's exact pins; `istioctl` follows ka0s's own Istio version.
+Two more follow what the cluster runs: `flux-operator` the chart in
+`envs/*/flux-system/flux-operator.yaml`, envtest the kind node's minor version.
 There is no nix flake. `make` and `docker` come from the host.
 
 `validate.sh` wants **mikefarah `yq` (`yq-go`)**, not the python `yq` jq-wrapper — the
@@ -322,7 +343,7 @@ HelmRelease in `envs/local-proxy/apps.yaml` (its `ca-certs` ConfigMap in `litmus
 from `make recreate-litmus-ca-res`). No runtime `kubectl patch` remains.
 
 `local-proxy` has **no Baseline** until networking 02 gives `make test` a proxy to run
-against: it renders and validates, but nothing proves it live.
+against: it passes the Sync Rehearsal, but nothing proves it live.
 
 Custom CAs are overlaid into containers as a `ca-certs` ConfigMap generated from the
 host's `/etc/ssl/certs/ca-certificates.crt` (`make create-ca-res` →
@@ -362,7 +383,8 @@ from `keys/ka0s-priv.asc` (`sops_gpg_key_path`, the Out-of-git Input), empty wit
 Nothing enabled is encrypted, so the cluster needs no key. Never commit plaintext secrets,
 private keys, `tf/terraform.tfvars` or tofu state. Secrets the cluster needs at bootstrap
 (the Receiver token, the commit-status token) are created by OpenTofu, not committed.
-`validate.sh` skips Secrets: encrypted ones carry a `sops` field.
+The Sync Rehearsal would refuse an encrypted Secret, whose `sops` field the API server
+does not know: teach `tools/render-env.sh` about it with the first one.
 
 ## Coding principles
 
@@ -398,6 +420,13 @@ This repo's specifics:
 - **Base `main`.** Worktrees are cut from `main`, the only long-lived branch
   (ADR 0004), and count as merged once in `main`. They carry its Tracked
   Branch settings unchanged.
+- **Hand-back.** An agent's work ends as a pushed `feature-*` branch; the
+  human opens the pull request against `main` and merges it. An agent never
+  pushes `main` or a tag to GitHub, never force-pushes a branch it did not
+  create, and never merges. The Release, `git push origin main`, is the
+  human's.
+- **Docker.** The cluster needs a rootful Docker daemon. With a rootless one,
+  only the Static checks loop runs.
 - **Single-runtime.** The cluster belongs to the Main checkout. Its
   OpenTofu state and the local `tf/terraform.tfvars` are gitignored and stay
   there, and the kind cluster names are fixed (`ka0s`, `ka0s-proxy`). A
@@ -408,7 +437,7 @@ This repo's specifics:
   port (`tools/host-port`), and the UIs are reached on the Gateway's
   LoadBalancer IP.
 - **What a worktree runs:** the static checks, `make fmt`, `make lint`,
-  `make validate`, `make test-unit` and `make test-prom-rules`, and the generators
+  `make validate`, `make test-unit`, `make test-prom-rules` and `make rehearsal`, and the generators
   (`make render-app-manifests`, `make create-dashboard-configmaps`,
   `make generate-docs`). Never
   from a worktree, unless a human says so: `make cluster-up`,

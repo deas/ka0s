@@ -189,7 +189,25 @@ func parseAlerts(body []byte) ([]Alert, error) {
 }
 
 func readFluxObjects(ctx context.Context, client dynamic.Interface) ([]ObjectState, error) {
-	var objects []ObjectState
+	objects, err := listFluxObjects(ctx, client)
+	if err != nil {
+		return nil, err
+	}
+	revisions, err := readRevisions(ctx, objects)
+	if err != nil {
+		return nil, err
+	}
+	var states []ObjectState
+	for _, flux := range objects {
+		state := objectState(flux.kind, flux.object)
+		state.Behind = behind(flux, revisions)
+		states = append(states, state)
+	}
+	return states, nil
+}
+
+func listFluxObjects(ctx context.Context, client dynamic.Interface) ([]fluxObject, error) {
+	var objects []fluxObject
 	for _, flux := range fluxResources {
 		list, err := client.Resource(flux.resource).Namespace(metav1.NamespaceAll).List(ctx, metav1.ListOptions{})
 		if err != nil {
@@ -197,7 +215,7 @@ func readFluxObjects(ctx context.Context, client dynamic.Interface) ([]ObjectSta
 		}
 		for _, item := range list.Items {
 			if reconciled(flux.kind, item) {
-				objects = append(objects, objectState(flux.kind, item))
+				objects = append(objects, fluxObject{kind: flux.kind, object: item})
 			}
 		}
 	}
