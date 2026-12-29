@@ -141,22 +141,20 @@ passed, is the Release, and `make cluster-up GIT_SERVER=github` runs that, not y
 checkout. The loops are in [`docs/workflow.md`](./docs/workflow.md).
 
 <details>
-<summary>Recording: from nothing to the Baseline in 11½ minutes</summary>
+<summary>Recording: from nothing to the Baseline in 11 minutes</summary>
 
-`make cluster-up`, Flux's objects settling, `make test`. Played at 12×, on a
-machine that ran three other kind clusters. The output of `make cluster-up` is cut
-to its progress lines.
+`make cluster-up`, Flux's objects settling, `make test`. Played at 12×. The
+output of `make cluster-up` is cut to its progress lines.
 
 ![A cold bring-up: the cluster is created, Flux deploys everything, the Baseline holds](./assets/bring-up.gif)
 
 </details>
 
 <details open>
-<summary>Recording: a change, from the edit to the Baseline in 3 minutes</summary>
+<summary>Recording: a change, from the edit to the Baseline in 1½ minutes</summary>
 
-Locust's users: edit, commit, `make gitea-push`, `make test`. Played at 3×. The
-cluster follows 108 seconds after the push, most of it Flux waiting for the
-Kustomizations that `loadtest` depends on. The output of `make gitea-push` is
+Locust's users: edit, commit, `make gitea-push`, `make test`. Played at 2×. All 10
+users shop 28 seconds after the push. The output of `make gitea-push` is
 cut to its progress lines.
 
 ![The Change loop: edit, commit, push, the cluster follows, the Baseline holds](./assets/change-loop.gif)
