@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Start the sock-shop Experiment with kubectl, without ChaosCenter: fill in the
+# two labels ChaosCenter would (docs/chaoshub.md) and read the target from the
+# in-cluster Gitea. Replaces a finished run, whose name is fixed; refuses while
+# one is running.
+#
+# Usage: tools/run-experiment [weak|resilient]
+#
+# Acts on the kind cluster KIND_CLUSTER (default ka0s).
+set -euo pipefail
+
+flavour=${1:-weak}
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+experiment=$repo_root/experiments/sock-shop/experiment.yaml
+name=$(yq '.metadata.name' "$experiment")
+
+kc() { kubectl --context "kind-${KIND_CLUSTER:-ka0s}" -n litmus "$@"; }
+
+remove_finished_run() {
+  local phase
+  kc get workflow "$name" >/dev/null 2>&1 || return 0
+  phase=$(kc get workflow "$name" -o jsonpath='{.status.phase}')
+  case "$phase" in
+    Succeeded | Failed | Error) kc delete workflow "$name" >/dev/null ;;
+    *) echo "The Experiment $name is still there (phase: ${phase:-none})" >&2; return 1 ;;
+  esac
+}
+
+runnable_experiment() {
+  instance=$(kc get configmap workflow-controller-configmap -o jsonpath='{.data.instanceID}') \
+  repo_url=$("$repo_root/tools/gitea" url) flavour=$flavour yq '
+    (.spec.arguments.parameters[] | select(.name == "repoURL")).value = strenv(repo_url) |
+    (.spec.arguments.parameters[] | select(.name == "appFlavour")).value = strenv(flavour) |
+    .metadata.labels.subject = "sock-shop_sock-shop" |
+    .metadata.labels."workflows.argoproj.io/controller-instanceid" = strenv(instance)' "$experiment"
+}
+
+[ -f "$repo_root/app-manifest/$flavour-sock-shop.yaml" ] || { echo "No flavour $flavour" >&2; exit 2; }
+remove_finished_run
+runnable_experiment | kc create -f -

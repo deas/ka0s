@@ -82,8 +82,14 @@ they exist only while a run has sock-shop deployed.
 
 ## Running the Experiment without ChaosCenter
 
-ChaosCenter fills in two labels when it starts a run; a Workflow created with
-`kubectl` needs both, or it is rejected or never starts:
+```sh
+make run-experiment                        # the weak flavour
+make run-experiment APP_FLAVOR=resilient
+```
+
+`tools/run-experiment` reads the target from the Main checkout's in-cluster
+Gitea and fills in two labels that ChaosCenter otherwise sets; a Workflow
+without them is rejected or never starts:
 
 - `subject` — the file's `{{workflow.parameters.appNamespace}}_sock-shop` is
   not a valid label value until ChaosCenter substitutes it.
@@ -92,18 +98,8 @@ ChaosCenter fills in two labels when it starts a run; a Workflow created with
   (`workflow-controller-configmap` in `litmus`). Without it the Workflow
   sits with no status at all.
 
-Against the Main checkout's cluster, with the target read from Gitea:
-
-```sh
-id=$(kubectl -n litmus get cm workflow-controller-configmap -o jsonpath='{.data.instanceID}')
-yq '(.spec.arguments.parameters[] | select(.name=="repoURL")).value = "http://gitea-http.gitea.svc.cluster.local:3000/gitea_admin/ka0s.git"
-    | .metadata.labels.subject = "sock-shop_sock-shop"
-    | .metadata.labels."workflows.argoproj.io/controller-instanceid" = "'"$id"'"' \
-  experiments/sock-shop/experiment.yaml | kubectl create -f -
-```
-
-A run takes about 15 minutes. Delete the finished Workflow before the next
-one: its name is fixed.
+A run takes about 15 minutes. The Workflow's name is fixed: the next run
+replaces a finished one, and refuses while one is running.
 
 ## Not hub content
 

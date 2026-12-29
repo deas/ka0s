@@ -104,6 +104,10 @@ litmus-login: ## Print the ChaosCenter admin user and its generated password, on
 	@$(KUBECTL) -n $(LITMUS_NS) get secret litmus-admin -o jsonpath='{.data.username}' | base64 -d; echo
 	@$(KUBECTL) -n $(LITMUS_NS) get secret litmus-admin -o jsonpath='{.data.password}' | base64 -d; echo
 
+.PHONY: run-experiment
+run-experiment: ## Start the sock-shop Experiment (APP_FLAVOR), without ChaosCenter; about 15 minutes
+	@KIND_CLUSTER=$(KIND_CLUSTER) tools/run-experiment $(APP_FLAVOR)
+
 .PHONY: remove-sock-shop-probes
 remove-sock-shop-probes: ## Remove liveness probes from all sock-shop deployments
 	$(KUBECTL) -n sock-shop get deployments -l app=sock-shop -o name | xargs -I{} $(KUBECTL) -n sock-shop patch {} --type=json -p="[{'op': 'remove', 'path': '/spec/template/spec/containers/0/readinessProbe'}]" || true
@@ -166,6 +170,32 @@ rehearsal: ## Sync Rehearsal: apply everything Flux would deploy, per Env, to a 
 .PHONY: validate
 validate: ## Validate YAML (yq, kustomize build)
 	./tools/validate.sh
+
+##@ Recordings (assets/*.cast, the README's GIFs)
+
+.PHONY: record-bring-up
+record-bring-up: ## Record a cold bring-up into assets/bring-up.cast; refuses while the cluster exists, even stopped
+	@nodes=$$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$(KIND_CLUSTER)") || exit 1 ; \
+	if [ -n "$$nodes" ] ; then \
+		echo "The cluster $(KIND_CLUSTER) exists; recording needs a cold start. Run 'make cluster-down' first (it discards the cluster's Gitea and Litmus's runs)."; exit 1; fi
+	tools/record-session bring-up
+
+.PHONY: record-change-loop
+record-change-loop: ## Record the Change loop on the running cluster into assets/change-loop.cast; pushes a demo commit to its Gitea, then HEAD again
+	tools/record-from-clone change-loop
+
+.PHONY: record-refused-push
+record-refused-push: ## Record a push the Sync Rehearsal refuses into assets/refused-push.cast (needs the running cluster, pushes HEAD to its Gitea)
+	tools/record-from-clone refused-push
+
+.PHONY: record-experiment
+record-experiment: ## Record a run of the sock-shop Experiment on the running cluster into assets/experiment.cast
+	tools/record-session experiment
+
+.PHONY: render-recordings
+render-recordings: ## Render every assets/*.cast to its GIF and print the speed for its caption (needs no cluster, but render-recordings from the maintainer's dotfiles)
+	@command -v render-recordings >/dev/null || { echo "render-recordings is not installed; it comes from https://github.com/deas/dotfiles"; exit 1; }
+	render-recordings
 
 ##@ Keys & secrets
 

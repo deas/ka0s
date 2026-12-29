@@ -22,5 +22,7 @@ jq              1.8.2
 # (its API server) the kind node's minor version.
 flux-operator   0.65.0
 github:kubernetes-sigs/controller-tools envtest-v1.36.2
+# The recordings (make record-*)
+github:asciinema/asciinema 3.2.1
 # ka0s-only: istioctl follows ka0s's Istio (apps/infra/istio/release-istiod.yaml).
 istioctl        1.30.3
