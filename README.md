@@ -144,7 +144,7 @@ checkout. The loops are in [`docs/workflow.md`](./docs/workflow.md).
 <summary>Recording: from nothing to the Baseline in 11½ minutes</summary>
 
 `make cluster-up`, Flux's objects settling, `make test`. Played at 12×, on a
-machine that ran two other kind clusters. The output of `make cluster-up` is cut
+machine that ran three other kind clusters. The output of `make cluster-up` is cut
 to its progress lines.
 
 ![A cold bring-up: the cluster is created, Flux deploys everything, the Baseline holds](./assets/bring-up.gif)
