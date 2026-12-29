@@ -101,6 +101,9 @@ without them is rejected or never starts:
 A run takes about 15 minutes. The Workflow's name is fixed: the next run
 replaces a finished one, and refuses while one is running.
 
+After a run against `weak`, `make test` waits: `disk-fill` gets catalogue-db
+evicted, and `KubeNodeEviction` fires until the eviction is 15 minutes old.
+
 ## Not hub content
 
 `assets/litmus/` holds standalone `ChaosEngine`s and old UI-exported workflows. It is

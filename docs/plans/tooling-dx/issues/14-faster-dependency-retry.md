@@ -15,5 +15,5 @@ kustomize-controller waited for its default 30 s dependency retry.
 
 ## Comments
 
-2026-12-29 — A difference from `flux-conductr`, which keeps the default;
-offer it there.
+2026-12-29 — `flux-conductr` gets the same patch, its tooling-dx 09 (branch
+`feature-faster-dependency-retry`).
