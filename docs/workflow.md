@@ -109,6 +109,24 @@ it holds. It asks the Git Server for its commit, so run right after a push it
 waits until Flux has fetched and applied that commit. A failure names each
 object that is not Ready or behind.
 
+### Record it
+
+The README's GIFs are rendered from recordings, `assets/<name>.cast`, each of a
+scripted session, `assets/<name>.sh`. To record this loop again (Main checkout
+only):
+
+```sh
+make cluster-down        # recording refuses while the cluster exists, even a stopped one
+make record-bring-up     # runs assets/bring-up.sh: cluster-up, Flux's objects settling, make test
+make render-recordings   # every assets/*.cast to its GIF; needs no cluster
+```
+
+A failed run leaves the old `.cast` in place; a good one leaves the new cluster
+running. The sessions record only the progress lines of commands that print
+more; read the `.cast` before you commit it. `render-recordings` prints each
+GIF's speed and real duration for the README's caption; the command comes from
+the maintainer's [dotfiles](https://github.com/deas/dotfiles).
+
 `make cluster-proxy-up` brings up the `local-proxy` Env instead: its own
 tofu workspace and its own cluster, `ka0s-proxy`. It has no Baseline yet
 (networking 02).
@@ -144,6 +162,12 @@ uncommitted changes neither help nor hurt it. A commit that fails is not
 pushed; the report says why. `REHEARSAL=skip make gitea-push` pushes anyway
 and says so. `make gitops-push` and a direct `make -C tf apply` do not
 rehearse.
+
+`make record-change-loop` records this loop on the running cluster, and `make
+record-refused-push` a commit the Sync Rehearsal stops. Each first pushes the
+checkout's HEAD and checks the Baseline, makes its demo commit in a temporary
+clone, and pushes HEAD again at the end, also on failure: your branch never
+sees the commit.
 
 Three checked-in files are generated. After editing their sources, run
 the target and commit the result with the change: `make
@@ -204,6 +228,9 @@ Not a loop: tools for looking at a running cluster (Main checkout only).
   `make open-app` opens the Litmus portal.
 - `make litmus-login` — the ChaosCenter admin user and its generated
   password.
+- `make run-experiment` — a run of the sock-shop Experiment without
+  ChaosCenter ([chaoshub.md](./chaoshub.md)); `make record-experiment` records
+  one.
 - `make prom-query Q='<PromQL>'` — one query against Prometheus.
 - `make image-summary` — the images running.
 - `make all-loadbalancer-services` — the LoadBalancer Services and their

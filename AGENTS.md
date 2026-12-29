@@ -84,11 +84,14 @@ them. **Build for change** is how we get all three.
   `chaoscenter_test.go`, which asks ChaosCenter through the Gateway); and the
   Sync Rehearsal (`rehearsal*.go`, rendering with `tools/render-env.sh`).
 
-- `tools/` — helper Bash scripts (`validate.sh`, `render-env.sh`, `rehearse-commit`, `gitea`, `gitops-push`,
+- `tools/` — helper Bash scripts (`validate.sh`, `render-env.sh`, `rehearse-commit`, `run-experiment`, `record-session`, `record-from-clone`, `gitea`, `gitops-push`,
   `cloud-provider-kind`, `gen-keys.sh`, …).
 
 - `tf/` — the OpenTofu module: the cluster-lifecycle **engine**. The root `Makefile`'s
   `cluster-*` targets are the human front door that wrap it.
+
+- `assets/*.sh`, `*.cast`, `*.gif` — the README's recordings: scripted sessions,
+  what asciinema recorded, and the GIFs rendered from it (`docs/workflow.md`).
 
 - `assets/litmus/` — standalone `ChaosEngine`s and old UI-exported workflows. Dev
   scratch, **not** hub content.
@@ -268,6 +271,8 @@ When you add, rename or remove a target a loop uses, update
 | `make open-app` | Open the Litmus portal |
 | `make gitea-push` | Rehearse HEAD, then push the current branch's commits to the in-cluster Gitea (the edit loop) |
 | `make gitops-push` | Push to another Git Server (`PUSH_URL`, `REPO_URL`) |
+| `make run-experiment` | Start the sock-shop Experiment (`APP_FLAVOR=weak\|resilient`) without ChaosCenter; about 15 minutes |
+| `make record-*` / `render-recordings` | Record the README's sessions on the live cluster / render them to GIFs |
 | `make litmus-login` | Print the ChaosCenter admin user and its generated password |
 | `make litmus-mongo-login` / `litmus-mongo-shell` | Print the litmus MongoDB root login / open `mongosh` on its replica set |
 | `make prom-query Q='<PromQL>'` | Run one PromQL query through the apiserver proxy |
@@ -317,7 +322,7 @@ the siblings.
 **`mise` is the only tool manager**, locally and in CI: `make install-tools` installs
 everything pinned in `.tool-versions` (`sops`, `tflint`, `opentofu`, `flux2`,
 `kustomize`, `yq`, `helm`, `go`, `kubectl`, `gh`, `promtool`, `terraform-docs`, `jq`,
-`flux-operator`, the envtest API server, `istioctl`). The shared
+`flux-operator`, the envtest API server, `asciinema`, `istioctl`). The shared
 tools carry flux-conductr's exact pins; `istioctl` follows ka0s's own Istio version.
 Two more follow what the cluster runs: `flux-operator` the chart in
 `envs/*/flux-system/flux-operator.yaml`, envtest the kind node's minor version.
@@ -442,7 +447,7 @@ This repo's specifics:
   `make generate-docs`). Never
   from a worktree, unless a human says so: `make cluster-up`,
   `cluster-proxy-up`, `cluster-down`, `make test`, `gitea-push`,
-  `gitops-push`, `cloud-provider-kind`, `gh-add-deploy-key`, anything under
+  `gitops-push`, `run-experiment`, the `record-*` targets, `cloud-provider-kind`, `gh-add-deploy-key`, anything under
   `make -C tf`, and the targets that act on the Main checkout's running
   cluster (`cluster-urls`, `litmus-login`, `prom-query`, …).
 - **Files.** Nothing is copied from the Main checkout: `keys/` private keys,

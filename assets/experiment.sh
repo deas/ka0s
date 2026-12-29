@@ -22,7 +22,7 @@ step_phase() { # <workflow json> <step> - Pending until it starts
 read_verdicts() { # "<fault> <verdict> <probes passed>" of this run's finished Faults
   kc -n litmus get chaosresults -o json | jq -r --arg since "$1" '
     .items[] | select(.status.experimentStatus.phase | test("^(Completed|Error|Stopped)")) |
-    select(([.status.history.targets[]?, .metadata][0] != null) and .metadata.creationTimestamp >= $since) |
+    select(.metadata.creationTimestamp >= $since) |
     "\(.spec.experiment) \(.status.experimentStatus.verdict) \([.status.probeStatuses[]? | select(.status.verdict == "Passed")] | length)/\([.status.probeStatuses[]?] | length)"'
 }
 

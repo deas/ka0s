@@ -6,6 +6,7 @@
 unset MAKELEVEL MAKEFLAGS MFLAGS
 
 key_delay=0.1
+# shellcheck disable=SC2034 # the sessions use it
 locust=apps/apps/loadtest/locust.yaml
 
 kc() { kubectl --context "kind-${KIND_CLUSTER:-ka0s}" "$@"; }
