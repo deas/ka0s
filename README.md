@@ -279,16 +279,12 @@ rotates the default `litmus` away; see
 
 ## TODO
 
-Tracked work lives in [`docs/plans/`](./docs/plans) as markdown, one Ticket per file, with
-the Backlog in [`docs/TODO.md`](./docs/TODO.md) - no external tracker. See [docs/agents/issue-tracker.md](./docs/agents/issue-tracker.md) for
-the conventions.
-
-Themes: [`chaos-hub`](./docs/plans/chaos-hub),
-[`chaos-execution`](./docs/plans/chaos-execution), [`sock-shop`](./docs/plans/sock-shop),
-[`observability`](./docs/plans/observability),
-[`networking`](./docs/plans/networking), [`tooling-dx`](./docs/plans/tooling-dx),
-[`ci-testing`](./docs/plans/ci-testing), [`secrets`](./docs/plans/secrets),
-[`sibling-alignment`](./docs/plans/sibling-alignment).
+Tracked work items, the Tickets, live in [`docs/backlog/`](./docs/backlog/) as
+plain files. `backlog board` ([Backlog.md](https://github.com/MrLesk/Backlog.md))
+shows them. The milestone is the theme: `chaos-hub`,
+`chaos-execution`, `sock-shop`, `observability`, `networking`, `tooling-dx`, `ci-testing`,
+`secrets`, [`sibling-alignment`](./docs/plans/sibling-alignment). A few older loose ends are in [`docs/TODO.md`](./docs/TODO.md).
+See [docs/agents/issue-tracker.md](./docs/agents/issue-tracker.md) for the conventions.
 
 There are also `TODO` tags in the code - they carry context.
 
@@ -312,7 +308,7 @@ There are also `TODO` tags in the code - they carry context.
   therefore runs with hubble at chart defaults until Flux adopts the release.
 - `tf/` declares **two** kubectl providers (`gavinbunney` and `alekc`) because the
   upstream `deas/terraform-modules`, pinned at `?ref=main`, disagrees with itself. See
-  `docs/plans/tooling-dx/issues/05-collapse-kubectl-providers.md`.
+  Ticket KAOS-53 (tooling-dx 05).
 - ~~Istio Ingress appears to have an image pulling issue, so it takes a while to come up.~~
   It was not the images, and it never came up. `kube_proxy_mode = "none"` plus cilium's
   default `kubeProxyReplacement: false` meant nothing implemented Services for

@@ -150,6 +150,10 @@ lint: ## Lint go/opentofu (go vet, tflint)
 	go vet ./...
 	tflint --recursive
 
+.PHONY: check-tickets
+check-tickets: ## Refuse a Ticket that could run a shell command, or one in the old place
+	tools/check-tickets
+
 .PHONY: test-prom-rules
 test-prom-rules: ## Unit test the PrometheusRules with promtool (no cluster; CI gate)
 	yq '.spec' apps/apps/sock-shop/base/prometheusrule.yaml > test/prom-rules/sock-shop.rules.yaml

@@ -12,7 +12,7 @@ a handful of shell scripts. The repo also **acts as a LitmusChaos ChaosHub**
 Derived from [flux-conductr](https://github.com/deas/flux-conductr). The layout and
 workflow follow the sibling [argocd-conductr](https://github.com/deas/argocd-conductr)
 repo, which is the same idea on Argo CD; the `envs/` + `apps/infra` + `apps/apps` shape
-and the `docs/plans/` tracker come from there.
+and the `docs/backlog/` tracker come from there.
 
 What "aligned with the siblings" means is fixed by `flux-conductr`'s ADR 0001 and
 applies here: a shared language ([CONTEXT.md](CONTEXT.md)), a Baseline of the same
@@ -170,7 +170,7 @@ another branch. Unreleased work reaches a cluster only through Gitea.
    deadlocks trying to reach the apiserver through the ClusterIP its own absence
    unprogrammed — killing the CNI and, four layers downstream, litmus. A new env must
    add its own `cluster_name`. See
-   `docs/plans/networking/issues/05-flux-adoption-drops-k8sservicehost.md`.
+   Ticket KAOS-16 (networking 05).
 3. optional coredns patching, via `github.com/deas/terraform-modules` (pinned ref).
 4. `terraform_data.flux_operator` and `kubectl_manifest.flux_instance` — the Flux
    Operator chart (a one-time `helm install`, skipped when the release exists; Flux
@@ -249,7 +249,7 @@ is done); `make` lists every target.
 
 | Loop | Core commands | Main checkout only |
 | --- | --- | --- |
-| Static checks | `make fmt`, `make lint`, `make validate`, `make test-unit`, `make test-prom-rules`, `make rehearsal` (what CI runs) | no |
+| Static checks | `make fmt`, `make lint`, `make check-tickets`, `make validate`, `make test-unit`, `make test-prom-rules`, `make rehearsal` (what CI runs) | no |
 | Bring up | `make cluster-up` → `make test` (`GIT_SERVER=gitea` by default, `github` or a repo URL) | yes |
 | Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` (another Git Server: `make gitops-push`) | yes |
 | Release (human only) | `make test` → `git push origin main` (the one rule: `make test` passes first) | yes |
@@ -286,6 +286,7 @@ When you add, rename or remove a target a loop uses, update
 | `make validate` | `tools/validate.sh` — every YAML file parses, every kustomize overlay builds |
 | `make fmt` | `tofu fmt --check --recursive` (CI gate) |
 | `make lint` | `go vet ./...` and `tflint --recursive` (CI gate) |
+| `make check-tickets` | `tools/check-tickets` — no Ticket can run a shell command (CI gate) |
 
 To check a single overlay instead of all of them:
 
@@ -309,7 +310,7 @@ add it manually.
 
 ## CI
 
-- `pr.yml` (PRs + push to main): `make fmt`, `make lint`, `make test-unit` and
+- `pr.yml` (PRs + push to main): `make fmt`, `make lint`, `make check-tickets`, `make test-unit` and
   `make test-prom-rules`.
 - `test.yaml`: `./tools/validate.sh` and `make rehearsal`.
 
@@ -372,7 +373,7 @@ an `HTTPRoute`, not a `LoadBalancer` Service.
 - Faults that touch a container's processes or filesystem (`disk-fill`, the hogs,
   network-loss) reach it through the containerd socket, the Experiment's `socketPath`
   parameter; litmus 3.x no longer needs `/var/run/docker.sock`.
-- Open work is in `docs/plans/` and `docs/TODO.md` (below) and as `TODO` comments
+- Open work is in `docs/backlog/` and `docs/TODO.md` (below) and as `TODO` comments
   in-tree.
 
 ## Secrets
@@ -441,7 +442,7 @@ This repo's specifics:
   too, so no host port or `/tmp` path is fixed: port-forwards take a free
   port (`tools/host-port`), and the UIs are reached on the Gateway's
   LoadBalancer IP.
-- **What a worktree runs:** the static checks, `make fmt`, `make lint`,
+- **What a worktree runs:** the static checks, `make fmt`, `make lint`, `make check-tickets`,
   `make validate`, `make test-unit`, `make test-prom-rules` and `make rehearsal`, and the generators
   (`make render-app-manifests`, `make create-dashboard-configmaps`,
   `make generate-docs`). Never
@@ -458,17 +459,14 @@ This repo's specifics:
 
 ### Issue tracker
 
-Plans and Tickets live under `docs/plans/<slug>/` (`spec.md` + `issues/NN-<slug>.md`), the
-Backlog in `docs/TODO.md` — no external tracker. See
-[docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
-
-Current themes: `chaos-hub`, `chaos-execution`, `sock-shop`, `observability`,
-`networking`, `tooling-dx`, `ci-testing`, `secrets`, `sibling-alignment`.
+Tickets are in `docs/backlog/`, worked on with the `backlog` command. Plans
+are `docs/plans/<slug>/spec.md`. See `docs/agents/issue-tracker.md`. Our rules
+win over the tool's own guide (`backlog agent-instructions`). Above all, an
+agent stops at `in-review` and never sets `done`.
 
 ### Triage labels
 
-Values of a Ticket's `Status:` line, plus `claimed @<name>` and `done`. See
-[docs/agents/triage-labels.md](docs/agents/triage-labels.md).
+See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
