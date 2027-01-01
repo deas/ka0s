@@ -107,7 +107,7 @@ acceptance criteria and a status.
 _Avoid_: issue, task, story
 
 **Backlog**:
-Loose ends that are not Tickets yet, and the Tickets that wait on a human.
+The Tickets in `docs/backlog/`; the loose ends in `docs/TODO.md` are frozen.
 _Avoid_: todo list, wishlist
 
 ### Components

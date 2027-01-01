@@ -41,7 +41,9 @@ the decisions that need a why are ADRs
 - **Versions**: latest stable, exact pins, Shared Components at the siblings'
   versions, a bump in one repo files a Ticket in the others; ka0s is the
   reference for litmus.
-- **Tracker**: `docs/plans/` plus a `docs/TODO.md` Backlog, as the siblings.
+- **Tracker**: `docs/plans/` for Plans and `docs/backlog/` for Tickets, as the
+  siblings (2027-01-01; until then `issues/` folders and a `docs/TODO.md`
+  Backlog). This Plan's Tickets have the milestone `sibling-alignment`.
 - **Secrets**: `flux-conductr`'s SOPS setup; the same Out-of-git Inputs.
 - **Tooling**: mise only; the nix flake and `src/` go.
 - **`local-proxy`** stays, with no Baseline until networking 02.

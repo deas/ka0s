@@ -31,6 +31,7 @@ test`, `tools/` and the targets that call `kubectl` act on
 ```sh
 make fmt          # tofu fmt --check
 make lint         # go vet, tflint
+make check-tickets  # no Ticket can run a shell command
 make validate     # yq, kustomize build
 make test-unit    # unit tests, incl. the Tracked Branch guard
 make test-prom-rules  # promtool unit tests of the PrometheusRules
@@ -38,7 +39,7 @@ make rehearsal    # Sync Rehearsal: what Flux would deploy, on a throwaway API s
 ```
 
 **Done when:** all of them pass. CI runs the same: the Pull Request
-workflow runs `make fmt`, `make lint`, `make test-unit` and
+workflow runs `make fmt`, `make lint`, `make check-tickets`, `make test-unit` and
 `make test-prom-rules`; the test
 workflow runs `tools/validate.sh` and `make rehearsal`.
 
@@ -67,7 +68,7 @@ Experiment's `appBranch`.
 They also include the **doc-targets check**: every `make` invocation in
 README.md, AGENTS.md, `.github/copilot-instructions.md` and `docs/*.md`
 must name a target that the root or `tf/` Makefile documents with `##`
-(`test/doc_targets.go`). Plans under `docs/plans/` are dated records and
+(`test/doc_targets.go`). Plans and Tickets are dated records and
 are not checked.
 
 ## Bring up

@@ -113,4 +113,4 @@ dev scratch — ChaosCenter never reads that directory.
 
 - [chaos-infrastructure.md](./chaos-infrastructure.md) — nothing runs until an
   execution plane is connected
-- `docs/plans/chaos-hub/` — open work, including adding the hub during setup
+- `backlog task list -m chaos-hub --plain` — the work on the hub
